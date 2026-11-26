@@ -1,0 +1,76 @@
+name: Build Bhairab Seba Universal Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Universal APK (Offline Android)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up Java 21 (Required by Capacitor 8)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Install project dependencies
+        run: npm install
+
+      - name: Build production web bundle (100% Offline)
+        run: npm run build
+
+      - name: Initialize & sync Capacitor Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Generate Android app icon & splash screen
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#1B2A41' --splashBackgroundColor '#1B2A41'
+
+      - name: Configure phone dialer intent visibility for Android 11+
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.intent.action.DIAL" "$MANIFEST"; then
+            sed -i 's|</manifest>|    <queries>\n        <intent>\n            <action android:name="android.intent.action.DIAL" />\n            <data android:scheme="tel" />\n        </intent>\n    </queries>\n</manifest>|' "$MANIFEST"
+          fi
+
+      - name: Build Universal Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare Universal APK output
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/Bhairab-Seba-Universal.apk
+
+      - name: Upload Bhairab Seba Universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bhairab-Seba-Universal-APK
+          path: release-apk/Bhairab-Seba-Universal.apk
+          retention-days: 30

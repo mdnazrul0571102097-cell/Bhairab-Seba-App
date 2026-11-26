@@ -1,0 +1,6 @@
+{
+  "name": "ভৈরব সেবা - Bhairab Seba",
+  "description": "ভৈরব উপজেলা, কিশোরগঞ্জের জরুরি ও প্রয়োজনীয় সেবার ১০০% অফলাইন যোগাযোগ অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
