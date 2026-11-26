@@ -38,7 +38,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "platform-tools"
 
       - name: Install project dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build production web bundle (100% Offline)
         run: npm run build
