@@ -14,14 +14,13 @@ import {PWAInstallButton} from './components/PWAInstallButton';
 import {
   ABOUT_BHAIRAB,
   BHAIRAB_CONTACTS,
-  normalizeForSearch,
+  matchesContactQuery,
   SERVICE_CATEGORIES,
   toBengaliCount,
   type CategoryId,
 } from './data/bhairabContacts';
 
-const APP_LOGO_PATH =
-  '/assets/aistudio/Meta_AI_bhairab_seba_icon_thinner_gold_border_20261125_145740_319a094c.png';
+const APP_LOGO_PATH = '/app-icon.png';
 
 type ActiveScreen =
   | {type: 'home'}
@@ -113,14 +112,10 @@ export default function App() {
   }, []);
 
   const globalSearchResults = useMemo(() => {
-    const q = normalizeForSearch(searchQuery);
-    if (!q) return [];
+    if (!searchQuery.trim()) return [];
     return BHAIRAB_CONTACTS.filter((contact) => {
       const catTitle = categoryMap.get(contact.category)?.title ?? '';
-      const haystack = normalizeForSearch(
-        `${contact.name} ${contact.purposeOrIssue} ${contact.area ?? ''} ${contact.phone} ${catTitle}`,
-      );
-      return haystack.includes(q);
+      return matchesContactQuery(contact, searchQuery, catTitle);
     });
   }, [searchQuery, categoryMap]);
 
@@ -176,7 +171,7 @@ export default function App() {
                 alt="ভৈরব সেবা লোগো"
                 referrerPolicy="no-referrer"
                 onError={() => setLogoFailed(true)}
-                className="h-12 w-12 sm:h-13 sm:w-13 shrink-0 rounded-full object-cover ring-2 ring-[#C9A86A]/55 shadow-sm"
+                className="h-14 w-14 sm:h-15 sm:w-15 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.22)]"
               />
             ) : (
               <div
@@ -252,7 +247,7 @@ export default function App() {
                     key={contact.id}
                     contact={contact}
                     categoryLabel={categoryMap.get(contact.category)?.title}
-                    isCopied={copiedId === contact.id}
+                    copiedId={copiedId}
                     onCopy={handleCopyPhone}
                   />
                 ))}
@@ -287,11 +282,12 @@ export default function App() {
           </section>
         ) : (
           <div className="space-y-4 pb-4">
-            {/* 3. Category Grid — Clean cards with Icon on left, Title on right of icon, no count pills or pending labels */}
+            {/* 3. Category Grid — Compact cards with Icon on left, Title on right, সরকারি হটলাইন anchored at the bottom */}
             <section aria-label="জরুরি সেবাসমূহ">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
                 {SERVICE_CATEGORIES.map((cat) => {
                   const theme = CATEGORY_THEME[cat.id];
+                  const isBottomFullCard = cat.id === 'other';
 
                   return (
                     <button
@@ -300,27 +296,60 @@ export default function App() {
                       onClick={() =>
                         navigateTo({type: 'category', categoryId: cat.id})
                       }
-                      className="group flex flex-col overflow-hidden rounded-[16px] border border-[#E8E4DC] bg-white text-left shadow-[0_4px_14px_rgba(27,42,65,0.045)] transition-all duration-150 hover:border-[#D5CEC2] hover:shadow-[0_8px_20px_rgba(27,42,65,0.08)] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41]"
+                      className={`group flex flex-col overflow-hidden rounded-[15px] border border-[#E8E4DC] bg-white text-left shadow-[0_3px_12px_rgba(27,42,65,0.045)] transition-all duration-150 hover:border-[#D5CEC2] hover:shadow-[0_6px_18px_rgba(27,42,65,0.08)] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41] ${
+                        isBottomFullCard ? 'col-span-2 sm:col-span-1' : ''
+                      }`}
                     >
-                      {/* Colored top accent line 4px */}
+                      {/* Colored top accent line */}
                       <div
                         className={`h-1 w-full shrink-0 ${theme.topBarClass}`}
                         aria-hidden="true"
                       />
 
-                      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
-                        {/* Icon on left + Headline/Title directly to the right of icon */}
-                        <div className="flex items-center gap-2.5 sm:gap-3">
-                          <CategoryIcon categoryId={cat.id} size="md" />
-                          <h2 className="min-w-0 flex-1 text-[16.5px] sm:text-[17.5px] font-semibold leading-[1.4] text-[#1E293B]">
-                            {cat.title}
-                          </h2>
-                        </div>
+                      <div
+                        className={`flex flex-1 px-3 py-2.5 sm:px-3.5 sm:py-3 ${
+                          isBottomFullCard
+                            ? 'flex-row items-center justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-between sm:gap-0'
+                            : 'flex-col justify-between'
+                        }`}
+                      >
+                        {isBottomFullCard ? (
+                          <>
+                            <div className="flex min-w-0 items-center gap-2.5 sm:gap-2.5">
+                              <CategoryIcon categoryId={cat.id} size="sm" />
+                              <div className="min-w-0 flex-1">
+                                <h2 className="text-[15.5px] sm:text-[16.5px] font-semibold leading-[1.3] text-[#1E293B]">
+                                  {cat.title}
+                                </h2>
+                                <p className="mt-0.5 text-[13px] font-normal leading-[1.4] text-[#475569] sm:hidden">
+                                  {cat.shortNote}
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight
+                              className="h-4.5 w-4.5 shrink-0 text-[#7A6AC9] transition-transform group-hover:translate-x-0.5 sm:hidden"
+                              aria-hidden="true"
+                            />
+                            <p className="mt-1.5 hidden text-[13.5px] font-normal leading-[1.45] text-[#475569] sm:block">
+                              {cat.shortNote}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            {/* Icon on left + Headline/Title directly to the right of icon */}
+                            <div className="flex items-center gap-2 sm:gap-2.5">
+                              <CategoryIcon categoryId={cat.id} size="sm" />
+                              <h2 className="min-w-0 flex-1 text-[15px] sm:text-[16.5px] font-semibold leading-[1.3] text-[#1E293B]">
+                                {cat.title}
+                              </h2>
+                            </div>
 
-                        {/* Clear description below */}
-                        <p className="mt-2.5 text-[14px] sm:text-[14.5px] font-normal leading-[1.55] text-[#475569]">
-                          {cat.shortNote}
-                        </p>
+                            {/* Compact description below */}
+                            <p className="mt-1.5 text-[12.5px] sm:text-[13.5px] font-normal leading-[1.4] text-[#475569]">
+                              {cat.shortNote}
+                            </p>
+                          </>
+                        )}
                       </div>
                     </button>
                   );
@@ -361,25 +390,27 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateTo({type: 'about'})}
-                className="group flex min-h-[68px] w-full items-center justify-between gap-3.5 rounded-[16px] border border-[#E8E4DC] bg-white p-4 text-left shadow-[0_4px_14px_rgba(27,42,65,0.035)] transition-all hover:border-[#D5CEC2] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41]"
+                className="group flex min-h-[72px] w-full items-center justify-between gap-3.5 rounded-[16px] border border-[#93C5FD]/80 border-l-[4px] border-l-[#0284C7] bg-gradient-to-r from-[#EFF6FF] via-[#F0F9FF] to-[#ECFEFF] p-4 text-left shadow-[0_4px_14px_rgba(2,132,199,0.09)] transition-all hover:border-[#60A5FA] hover:shadow-[0_6px_18px_rgba(2,132,199,0.14)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1B2A41]/10 text-[#1B2A41]">
-                    <Info className="h-5 w-5" aria-hidden="true" />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#0369A1] ring-1 ring-[#0284C7]/20">
+                    <Info className="h-5.5 w-5.5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-[16.5px] font-semibold leading-[1.4] text-[#1E293B]">
+                    <h3 className="text-[17px] font-bold leading-[1.4] text-[#0F294A]">
                       {ABOUT_BHAIRAB.title}
                     </h3>
-                    <p className="truncate text-[14px] font-normal leading-[1.55] text-[#475569]">
+                    <p className="mt-0.5 truncate text-[14px] font-medium leading-[1.55] text-[#1E3A5F]">
                       {ABOUT_BHAIRAB.subtitle}
                     </p>
                   </div>
                 </div>
-                <ChevronRight
-                  className="h-5 w-5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B2A41]"
+                <span
                   aria-hidden="true"
-                />
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/85 text-[#0284C7] ring-1 ring-[#93C5FD]/70 transition-all group-hover:translate-x-0.5 group-hover:bg-[#0284C7] group-hover:text-white"
+                >
+                  <ChevronRight className="h-4.5 w-4.5" />
+                </span>
               </button>
             </section>
 

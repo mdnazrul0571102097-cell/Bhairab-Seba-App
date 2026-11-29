@@ -13,12 +13,12 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'app-icon.png',
           'favicon.png',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
-          'assets/aistudio/Meta_AI_bhairab_seba_icon_thinner_gold_border_20261125_145740_319a094c.png',
         ],
         manifest: {
           id: '/',

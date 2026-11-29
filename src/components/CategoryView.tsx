@@ -1,7 +1,15 @@
-import {ArrowLeft, Clock, PhoneCall, Search, X} from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Clock,
+  Info,
+  PhoneCall,
+  Search,
+  X,
+} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {
-  normalizeForSearch,
+  matchesContactQuery,
   toBengaliCount,
   type ContactEntry,
   type ServiceCategory,
@@ -12,7 +20,7 @@ interface CategoryViewProps {
   category: ServiceCategory;
   contacts: ContactEntry[];
   copiedId: string | null;
-  onCopy: (phone: string, id: string) => void;
+  onCopy: (phone: string, copyKey: string) => void;
   onBack: () => void;
 }
 
@@ -26,17 +34,17 @@ export function CategoryView({
   const [localQuery, setLocalQuery] = useState('');
 
   const filteredContacts = useMemo(() => {
-    const q = normalizeForSearch(localQuery);
-    if (!q) return contacts;
-    return contacts.filter((c) => {
-      const haystack = normalizeForSearch(
-        `${c.name} ${c.purposeOrIssue} ${c.area ?? ''} ${c.phone}`,
-      );
-      return haystack.includes(q);
-    });
+    return contacts.filter((c) => matchesContactQuery(c, localQuery));
   }, [contacts, localQuery]);
 
   const hasContacts = contacts.length > 0;
+  const isHospitalCategory = category.id === 'hospital';
+  const isAmbulanceCategory = category.id === 'ambulance';
+  const showOfficialWarningBox =
+    category.id === 'police' ||
+    category.id === 'fire' ||
+    category.id === 'electricity' ||
+    category.id === 'other';
 
   return (
     <div className="min-h-dvh bg-[#F7F5F0]">
@@ -58,7 +66,7 @@ export function CategoryView({
             </h1>
             <p className="truncate text-[13.5px] font-medium leading-[1.45] text-[#C9A86A]/90">
               {hasContacts
-                ? `মোট ${toBengaliCount(contacts.length)}টি যাচাইকৃত নম্বর • ভৈরব`
+                ? `মোট ${toBengaliCount(contacts.length)}টি যাচাইকৃত তালিকা • ভৈরব`
                 : 'শীঘ্রই যাচাইকৃত নম্বর যুক্ত করা হবে'}
             </p>
           </div>
@@ -103,7 +111,7 @@ export function CategoryView({
         ) : (
           <>
             {contacts.length > 1 && (
-              <div className="relative mb-4 sm:mb-5">
+              <div className="relative mb-3.5 sm:mb-4">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#94A3B8]"
                   aria-hidden="true"
@@ -129,13 +137,65 @@ export function CategoryView({
               </div>
             )}
 
+            {/* Crisp blue notice box right below the search bar for Hospitals & Clinics */}
+            {isHospitalCategory && (
+              <div
+                role="note"
+                className="mb-4 flex items-start gap-3 rounded-[14px] border border-[#2563EB]/35 border-l-4 border-l-[#2563EB] bg-[#EFF6FF] px-4 py-3.5 text-[#1E3A8A] shadow-[0_3px_10px_rgba(37,99,235,0.08)]"
+              >
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#DBEAFE] text-[#1E3A8A]">
+                  <Info className="h-4.5 w-4.5" aria-hidden="true" />
+                </div>
+                <p className="text-[14.5px] sm:text-[15px] font-semibold leading-[1.65] text-[#1E3A8A]">
+                  জরুরি মুহূর্তে রোগী নেওয়ার আগে কল করে ডাক্তার ও সিট থাকার
+                  বিষয়টি নিশ্চিত হয়ে নিন। কোনো নম্বর বন্ধ বা পরিবর্তিত হলে
+                  অনুগ্রহ করে আমাদের জানান।
+                </p>
+              </div>
+            )}
+
+            {/* Crisp blue warning notice box right below the search bar for Police, Fire & Electricity */}
+            {showOfficialWarningBox && (
+              <div
+                role="note"
+                className="mb-4 flex items-start gap-3 rounded-[14px] border border-[#2563EB]/35 border-l-4 border-l-[#2563EB] bg-[#EFF6FF] px-4 py-3.5 text-[#1E3A8A] shadow-[0_3px_10px_rgba(37,99,235,0.08)]"
+              >
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#DBEAFE] text-[#1E3A8A]">
+                  <AlertTriangle className="h-4.5 w-4.5" aria-hidden="true" />
+                </div>
+                <p className="text-[14.5px] sm:text-[15px] font-semibold leading-[1.65] text-[#1E3A8A]">
+                  জরুরি মুহূর্তে সঠিক নম্বরে কল করুন এবং অপ্রয়োজনীয় বা
+                  বিভ্রান্তিকর কল করা থেকে বিরত থাকুন। নম্বরগুলো সরকারি তালিকা
+                  থেকে সংগৃহীত, তাই কোনো নম্বর পরিবর্তিত বা বন্ধ মনে হলে আমাদের
+                  তথ্য দিয়ে সাহায্য করুন।
+                </p>
+              </div>
+            )}
+
+            {/* Crisp blue warning notice box right below the search bar for Ambulance */}
+            {isAmbulanceCategory && (
+              <div
+                role="note"
+                className="mb-4 flex items-start gap-3 rounded-[14px] border border-[#2563EB]/35 border-l-4 border-l-[#2563EB] bg-[#EFF6FF] px-4 py-3.5 text-[#1E3A8A] shadow-[0_3px_10px_rgba(37,99,235,0.08)]"
+              >
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#DBEAFE] text-[#1E3A8A]">
+                  <AlertTriangle className="h-4.5 w-4.5" aria-hidden="true" />
+                </div>
+                <p className="text-[14.5px] sm:text-[15px] font-semibold leading-[1.65] text-[#1E3A8A]">
+                  সতর্কতা: রোগী বা জরুরি প্রয়োজন ছাড়া অযথা কল করে চালক বা
+                  মালিককে বিরক্ত করবেন না। নম্বর বন্ধ বা পরিবর্তন হলে আমাদেরকে
+                  তথ্য দিয়ে সাহায্য করবেন।
+                </p>
+              </div>
+            )}
+
             {filteredContacts.length > 0 ? (
               <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2 lg:gap-4">
                 {filteredContacts.map((contact) => (
                   <ContactCard
                     key={contact.id}
                     contact={contact}
-                    isCopied={copiedId === contact.id}
+                    copiedId={copiedId}
                     onCopy={onCopy}
                   />
                 ))}
