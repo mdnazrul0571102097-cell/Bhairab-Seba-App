@@ -50,11 +50,23 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Generate Android app icon & splash screen
+      - name: Generate Android app icon & splash screen (100% Full-Bleed)
         run: |
           if [ -d "resources" ]; then
-            npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor '#1B2A41' --splashBackgroundColor '#1B2A41'
+            npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor '#051E66' --splashBackgroundColor '#1B2A41'
           fi
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cat <<'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@mipmap/ic_launcher_background" />
+              <foreground>
+                  <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.2%" />
+              </foreground>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          ls -la android/app/src/main/res/mipmap-*/ic_launcher*.png android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
 
       - name: Configure phone dialer intent visibility for Android 11+
         run: |

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AboutBhairabView} from './components/AboutBhairabView';
-import {CATEGORY_THEME, CategoryIcon} from './components/CategoryIcon';
+import {CategoryIcon} from './components/CategoryIcon';
 import {CategoryView} from './components/CategoryView';
 import {ContactCard} from './components/ContactCard';
 import {PWAInstallButton} from './components/PWAInstallButton';
@@ -21,18 +21,23 @@ import {
 } from './data/bhairabContacts';
 
 const APP_LOGO_PATH = '/app-icon.png';
+const HEADER_BANNER_PATH = '/header-bridges.jpg';
 
 type ActiveScreen =
   | {type: 'home'}
   | {type: 'category'; categoryId: CategoryId}
   | {type: 'about'};
 
+const CARD_TITLE_LINES: Partial<Record<CategoryId, [string, string]>> = {
+  hospital: ['হাসপাতাল ও', 'ক্লিনিক'],
+  municipality: ['পৌরসভা ও', 'উপজেলা সেবা'],
+};
+
 export default function App() {
   const [screen, setScreen] = useState<ActiveScreen>({type: 'home'});
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [logoFailed, setLogoFailed] = useState(false);
 
   const copyTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -111,6 +116,16 @@ export default function App() {
     return new Map(SERVICE_CATEGORIES.map((c) => [c.id, c]));
   }, []);
 
+  const primaryCategories = useMemo(
+    () => SERVICE_CATEGORIES.filter((c) => c.id !== 'other'),
+    [],
+  );
+
+  const hotlineCategory = useMemo(
+    () => SERVICE_CATEGORIES.find((c) => c.id === 'other'),
+    [],
+  );
+
   const globalSearchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
     return BHAIRAB_CONTACTS.filter((contact) => {
@@ -160,69 +175,64 @@ export default function App() {
 
   // Home Screen
   return (
-    <div className="min-h-dvh bg-[#F7F5F0] pb-safe">
-      {/* 1. Compact Header (#1B2A41) with warm gold title & matching warm gold subtitle */}
-      <header className="rounded-b-[20px] bg-[#1B2A41] py-3 sm:py-3.5 shadow-[0_6px_18px_rgba(27,42,65,0.12)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            {!logoFailed ? (
-              <img
-                src={APP_LOGO_PATH}
-                alt="ভৈরব সেবা লোগো"
-                referrerPolicy="no-referrer"
-                onError={() => setLogoFailed(true)}
-                className="h-14 w-14 sm:h-15 sm:w-15 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.22)]"
-              />
-            ) : (
-              <div
-                aria-hidden="true"
-                className="flex h-12 w-12 sm:h-13 sm:w-13 shrink-0 items-center justify-center rounded-full bg-[#D94848] text-white ring-2 ring-[#C9A86A]/55"
-              >
-                <PhoneCall className="h-6 w-6" />
-              </div>
-            )}
+    <div className="min-h-dvh bg-[#EEF1F6] pb-safe">
+      {/* 1. Compact & Brighter Bhairab Bridges Header Banner */}
+      <header className="relative overflow-hidden rounded-b-[22px] bg-[#1C3154] shadow-[0_8px_24px_-6px_rgba(15,23,42,0.28)]">
+        {/* Subtle Bhairab Bridges Backdrop (10% lighter/clearer) */}
+        <img
+          src={HEADER_BANNER_PATH}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75 brightness-110"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#172B4B]/54 via-[#1F3861]/34 to-[#142644]/64"
+        />
 
-            <div className="min-w-0">
-              <h1 className="truncate text-[26px] sm:text-[28px] font-bold leading-[1.35] text-[#C9A86A]">
-                ভৈরব সেবা
-              </h1>
-              <p className="truncate text-[14.5px] sm:text-[15.5px] font-medium leading-[1.45] text-[#C9A86A]">
-                ভৈরবের জরুরি সেবা, এক ক্লিকেই পাশে
-              </p>
-            </div>
+        <div className="relative z-10 mx-auto max-w-5xl px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="absolute top-2.5 right-3 sm:right-5">
+            <PWAInstallButton />
           </div>
 
-          <PWAInstallButton />
+          <div className="flex flex-col items-center text-center">
+            <h1 className="text-[27px] sm:text-[31px] font-bold leading-[1.2] text-[#EBC475] drop-shadow-[0_2px_8px_rgba(0,0,0,0.42)]">
+              ভৈরব সেবা
+            </h1>
+            <p className="mt-1 text-[13.5px] sm:text-[15px] font-semibold leading-[1.35] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
+              জরুরি প্রয়োজনে ভৈরব সেবা আপনার পাশে
+            </p>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6">
-        {/* 2. Search Bar placed cleanly BELOW the header */}
+      <main className="mx-auto max-w-5xl px-3.5 sm:px-6">
+        {/* 2. Ultra-Slim Sleek Search Bar (10% shorter) */}
         <section
           aria-label="জরুরি নম্বর অনুসন্ধান"
-          className="mt-3.5 mb-4 sm:mt-4 sm:mb-5"
+          className="mt-3 mb-3.5 sm:mt-3.5 sm:mb-4"
         >
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#94A3B8]"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
               aria-hidden="true"
             />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="সেবার নাম, সমস্যা, এলাকা বা নম্বর খুঁজুন..."
+              placeholder="সেবার নাম, সমস্যা, এলাকা বা নম্বর"
               aria-label="সেবার নাম, সমস্যা, এলাকা বা নম্বর খুঁজুন"
-              className="min-h-[52px] w-full rounded-[16px] border border-[#E8E4DC] bg-white py-3 pr-12 pl-12 text-[15.5px] font-normal leading-[1.5] text-[#1E293B] placeholder:text-[#94A3B8] shadow-[0_4px_14px_rgba(27,42,65,0.05)] transition-all focus:border-[#1B2A41]/35 focus:outline-none focus:ring-2 focus:ring-[#1B2A41]/10"
+              className="h-[39px] sm:h-[40px] w-full rounded-[13px] border border-slate-200/85 bg-white py-1.5 pr-9 pl-10 text-[14px] font-normal leading-[1.35] text-[#1E293B] placeholder:text-[#94A3B8] shadow-[0_5px_14px_-4px_rgba(15,23,42,0.09),0_2px_4px_rgba(15,23,42,0.03)] transition-all focus:border-[#1B2A41]/30 focus:outline-none focus:ring-2 focus:ring-[#1B2A41]/12"
             />
             {isSearching && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="অনুসন্ধান মুছুন"
-                className="absolute top-1/2 right-1.5 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-xl text-[#94A3B8] hover:bg-[#F7F5F0] hover:text-[#475569]"
+                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-slate-100 hover:text-[#475569]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -253,7 +263,7 @@ export default function App() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-[16px] border border-[#E8E4DC] bg-white p-8 text-center shadow-[0_4px_14px_rgba(27,42,65,0.04)]">
+              <div className="rounded-[18px] border border-white bg-white p-8 text-center shadow-[0_10px_24px_-4px_rgba(15,23,42,0.1)]">
                 <p className="text-[17px] font-bold text-[#1E293B]">
                   কোনো সেবা বা নম্বর পাওয়া যায়নি
                 </p>
@@ -265,7 +275,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="inline-flex min-h-[46px] items-center justify-center rounded-[14px] border border-[#E2DDD3] bg-white px-4 py-2 text-[15px] font-semibold text-[#475569] hover:bg-[#F7F5F0]"
+                    className="inline-flex min-h-[46px] items-center justify-center rounded-[14px] border border-slate-200 bg-white px-4 py-2 text-[15px] font-semibold text-[#475569] hover:bg-slate-50"
                   >
                     মূল তালিকায় ফিরুন
                   </button>
@@ -281,14 +291,12 @@ export default function App() {
             )}
           </section>
         ) : (
-          <div className="space-y-4 pb-4">
-            {/* 3. Category Grid — Compact cards with Icon on left, Title on right, সরকারি হটলাইন anchored at the bottom */}
+          <div className="space-y-3.5 pb-5">
+            {/* 3. Main 8-Card Floating Grid — Uniform Height & Controlled 1-Line / 2-Line Typography */}
             <section aria-label="জরুরি সেবাসমূহ">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
-                {SERVICE_CATEGORIES.map((cat) => {
-                  const theme = CATEGORY_THEME[cat.id];
-                  const isBottomFullCard = cat.id === 'other';
-
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3.5">
+                {primaryCategories.map((cat) => {
+                  const twoLines = CARD_TITLE_LINES[cat.id];
                   return (
                     <button
                       key={cat.id}
@@ -296,80 +304,42 @@ export default function App() {
                       onClick={() =>
                         navigateTo({type: 'category', categoryId: cat.id})
                       }
-                      className={`group flex flex-col overflow-hidden rounded-[15px] border border-[#E8E4DC] bg-white text-left shadow-[0_3px_12px_rgba(27,42,65,0.045)] transition-all duration-150 hover:border-[#D5CEC2] hover:shadow-[0_6px_18px_rgba(27,42,65,0.08)] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41] ${
-                        isBottomFullCard ? 'col-span-2 sm:col-span-1' : ''
-                      }`}
+                      className="group flex h-[72px] sm:h-[78px] items-center gap-2.5 sm:gap-3 rounded-[17px] border border-white bg-white px-2.5 sm:px-3.5 py-2.5 text-left ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.13),0_4px_9px_-2px_rgba(15,23,42,0.06)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_14px_26px_-4px_rgba(15,23,42,0.17),0_5px_12px_-2px_rgba(15,23,42,0.08)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41]"
                     >
-                      {/* Colored top accent line */}
-                      <div
-                        className={`h-1 w-full shrink-0 ${theme.topBarClass}`}
-                        aria-hidden="true"
-                      />
-
-                      <div
-                        className={`flex flex-1 px-3 py-2.5 sm:px-3.5 sm:py-3 ${
-                          isBottomFullCard
-                            ? 'flex-row items-center justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-between sm:gap-0'
-                            : 'flex-col justify-between'
-                        }`}
-                      >
-                        {isBottomFullCard ? (
-                          <>
-                            <div className="flex min-w-0 items-center gap-2.5 sm:gap-2.5">
-                              <CategoryIcon categoryId={cat.id} size="sm" />
-                              <div className="min-w-0 flex-1">
-                                <h2 className="text-[15.5px] sm:text-[16.5px] font-semibold leading-[1.3] text-[#1E293B]">
-                                  {cat.title}
-                                </h2>
-                                <p className="mt-0.5 text-[13px] font-normal leading-[1.4] text-[#475569] sm:hidden">
-                                  {cat.shortNote}
-                                </p>
-                              </div>
-                            </div>
-                            <ChevronRight
-                              className="h-4.5 w-4.5 shrink-0 text-[#7A6AC9] transition-transform group-hover:translate-x-0.5 sm:hidden"
-                              aria-hidden="true"
-                            />
-                            <p className="mt-1.5 hidden text-[13.5px] font-normal leading-[1.45] text-[#475569] sm:block">
-                              {cat.shortNote}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            {/* Icon on left + Headline/Title directly to the right of icon */}
-                            <div className="flex items-center gap-2 sm:gap-2.5">
-                              <CategoryIcon categoryId={cat.id} size="sm" />
-                              <h2 className="min-w-0 flex-1 text-[15px] sm:text-[16.5px] font-semibold leading-[1.3] text-[#1E293B]">
-                                {cat.title}
-                              </h2>
-                            </div>
-
-                            {/* Compact description below */}
-                            <p className="mt-1.5 text-[12.5px] sm:text-[13.5px] font-normal leading-[1.4] text-[#475569]">
-                              {cat.shortNote}
-                            </p>
-                          </>
-                        )}
-                      </div>
+                      <CategoryIcon categoryId={cat.id} size="sm" />
+                      {twoLines ? (
+                        <h2 className="min-w-0 flex-1 text-center text-[13.5px] sm:text-[15px] font-bold leading-[1.3] text-[#111827]">
+                          <span className="block whitespace-nowrap">
+                            {twoLines[0]}
+                          </span>
+                          <span className="block whitespace-nowrap">
+                            {twoLines[1]}
+                          </span>
+                        </h2>
+                      ) : (
+                        <h2 className="min-w-0 flex-1 text-center text-[13.5px] sm:text-[15px] font-bold leading-[1.3] whitespace-nowrap text-[#111827]">
+                          {cat.title}
+                        </h2>
+                      )}
                     </button>
                   );
                 })}
               </div>
             </section>
 
-            {/* 4. Emergency Banner (999) with thin red left border */}
+            {/* 4. Compact 999 Emergency Card (30%+ shorter horizontal floating card, no colored left border) */}
             <section
               aria-label="জাতীয় জরুরি সেবা ৯৯৯"
-              className="rounded-[16px] border border-[#E8E4DC] border-l-[3px] border-l-[#D94848] bg-white p-4 sm:p-5 shadow-[0_4px_14px_rgba(27,42,65,0.05)]"
+              className="rounded-[17px] border border-white bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.13),0_4px_9px_-2px_rgba(15,23,42,0.06)]"
             >
-              <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-[17px] sm:text-[18px] font-bold leading-[1.45] text-[#1E293B]">
-                    তাৎক্ষণিক বিপদে টোল-ফ্রি হেল্পলাইন
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="truncate text-[14.5px] sm:text-[16.5px] font-bold leading-[1.3] text-[#111827]">
+                    তাৎক্ষণিক বিপদে টোল-ফ্রি
                   </h2>
-                  <p className="mt-0.5 text-[15px] font-medium leading-[1.55] text-[#475569]">
+                  <p className="mt-0.5 text-[12.5px] sm:text-[14px] font-medium leading-[1.35] text-[#475569]">
                     জাতীয় জরুরি সেবা —{' '}
-                    <span className="font-phone font-semibold text-[#1E293B]">
+                    <span className="font-phone font-bold text-[#111827]">
                       999
                     </span>
                   </p>
@@ -377,37 +347,68 @@ export default function App() {
 
                 <a
                   href="tel:999"
-                  className="inline-flex min-h-[48px] w-full sm:w-auto sm:min-w-[185px] items-center justify-center gap-2 rounded-[14px] bg-[#D94848] px-5 py-2.5 text-[16px] font-semibold text-white shadow-xs transition-all hover:bg-[#C43C3C] active:scale-[0.98] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94848]"
+                  className="inline-flex h-[40px] sm:h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[13px] bg-gradient-to-r from-[#E24A4A] to-[#D13A3A] px-3.5 sm:px-5 text-[13.5px] sm:text-[15px] font-bold text-white shadow-[0_5px_14px_-2px_rgba(217,72,72,0.42)] transition-all hover:brightness-105 active:scale-[0.98] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94848]"
                 >
-                  <PhoneCall className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                  <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>কল করুন (999)</span>
                 </a>
               </div>
             </section>
 
-            {/* 5. About Bhairab Entry Card */}
+            {/* 5. সরকারি হটলাইন Card — Positioned directly BELOW 999 */}
+            {hotlineCategory && (
+              <section aria-label={hotlineCategory.title}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateTo({type: 'category', categoryId: hotlineCategory.id})
+                  }
+                  className="group flex min-h-[68px] w-full items-center justify-between gap-3.5 rounded-[17px] border border-white bg-white px-3.5 py-3 text-left ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.13),0_4px_9px_-2px_rgba(15,23,42,0.06)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_14px_26px_-4px_rgba(15,23,42,0.17),0_5px_12px_-2px_rgba(15,23,42,0.08)] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#624FC6]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <CategoryIcon categoryId={hotlineCategory.id} size="sm" />
+                    <div className="min-w-0">
+                      <h2 className="text-[15.5px] sm:text-[16.5px] font-bold leading-[1.3] text-[#111827]">
+                        {hotlineCategory.title}
+                      </h2>
+                      <p className="mt-0.5 text-[13px] font-medium leading-[1.4] text-[#64748B]">
+                        {hotlineCategory.shortNote}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#624FC6] transition-all group-hover:translate-x-0.5 group-hover:bg-[#624FC6] group-hover:text-white"
+                  >
+                    <ChevronRight className="h-4.5 w-4.5" />
+                  </span>
+                </button>
+              </section>
+            )}
+
+            {/* 6. About Bhairab Entry Card — Preserved Soft Blue-Teal Theme with Premium Floating Shadow */}
             <section aria-label="ভৈরব পরিচিতি">
               <button
                 type="button"
                 onClick={() => navigateTo({type: 'about'})}
-                className="group flex min-h-[72px] w-full items-center justify-between gap-3.5 rounded-[16px] border border-[#93C5FD]/80 border-l-[4px] border-l-[#0284C7] bg-gradient-to-r from-[#EFF6FF] via-[#F0F9FF] to-[#ECFEFF] p-4 text-left shadow-[0_4px_14px_rgba(2,132,199,0.09)] transition-all hover:border-[#60A5FA] hover:shadow-[0_6px_18px_rgba(2,132,199,0.14)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                className="group flex min-h-[68px] w-full items-center justify-between gap-3.5 rounded-[17px] border border-[#BFDBFE]/85 bg-gradient-to-r from-[#EFF6FF] via-[#F0F9FF] to-[#ECFEFF] px-3.5 py-3 text-left shadow-[0_10px_22px_-4px_rgba(2,132,199,0.18),0_4px_9px_-2px_rgba(15,23,42,0.06)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:shadow-[0_14px_26px_-4px_rgba(2,132,199,0.24),0_5px_12px_-2px_rgba(15,23,42,0.08)] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
               >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#0369A1] ring-1 ring-[#0284C7]/20">
-                    <Info className="h-5.5 w-5.5" aria-hidden="true" />
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#38BDF8] to-[#0284C7] text-white shadow-[0_6px_14px_-2px_rgba(2,132,199,0.42)] ring-1 ring-inset ring-white/30">
+                    <Info className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-[17px] font-bold leading-[1.4] text-[#0F294A]">
+                    <h3 className="text-[16px] font-bold leading-[1.35] text-[#0F294A]">
                       {ABOUT_BHAIRAB.title}
                     </h3>
-                    <p className="mt-0.5 truncate text-[14px] font-medium leading-[1.55] text-[#1E3A5F]">
+                    <p className="mt-0.5 truncate text-[13px] font-medium leading-[1.45] text-[#1E3A5F]">
                       {ABOUT_BHAIRAB.subtitle}
                     </p>
                   </div>
                 </div>
                 <span
                   aria-hidden="true"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/85 text-[#0284C7] ring-1 ring-[#93C5FD]/70 transition-all group-hover:translate-x-0.5 group-hover:bg-[#0284C7] group-hover:text-white"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#0284C7] shadow-xs ring-1 ring-[#93C5FD]/60 transition-all group-hover:translate-x-0.5 group-hover:bg-[#0284C7] group-hover:text-white"
                 >
                   <ChevronRight className="h-4.5 w-4.5" />
                 </span>
@@ -415,7 +416,7 @@ export default function App() {
             </section>
 
             {/* Quiet Offline Footer */}
-            <footer className="pt-1 pb-3 text-center text-[13.5px] font-medium leading-[1.6] text-[#64748B]">
+            <footer className="pt-1 pb-3 text-center text-[13px] font-medium leading-[1.6] text-[#64748B]">
               ভৈরব সেবা • ভৈরব উপজেলা, কিশোরগঞ্জ • ১০০% অফলাইন জরুরি ডিরেক্টরি
             </footer>
           </div>

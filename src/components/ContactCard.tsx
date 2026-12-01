@@ -5,7 +5,9 @@ import {
   Copy,
   Droplets,
   Flame,
+  Hospital,
   Landmark,
+  Phone,
   PhoneCall,
   Shield,
   Zap,
@@ -13,8 +15,10 @@ import {
 import {
   sanitizePhoneForDial,
   toBengaliCount,
+  type CategoryId,
   type ContactEntry,
 } from '../data/bhairabContacts';
+import {CATEGORY_THEME} from './CategoryIcon';
 
 interface ContactCardProps {
   contact: ContactEntry;
@@ -27,6 +31,30 @@ interface NormalizedPhoneRow {
   label?: string;
   cleanPhone: string;
   note?: string;
+}
+
+function renderCategoryMiniIcon(categoryId: CategoryId) {
+  const cls = 'h-4 w-4 text-white';
+  switch (categoryId) {
+    case 'police':
+      return <Shield className={cls} strokeWidth={2.2} aria-hidden="true" />;
+    case 'fire':
+      return <Flame className={cls} strokeWidth={2.2} aria-hidden="true" />;
+    case 'ambulance':
+      return <Ambulance className={cls} strokeWidth={2.1} aria-hidden="true" />;
+    case 'hospital':
+      return <Hospital className={cls} strokeWidth={2.1} aria-hidden="true" />;
+    case 'electricity':
+      return <Zap className={cls} strokeWidth={2.2} aria-hidden="true" />;
+    case 'municipality':
+      return <Landmark className={cls} strokeWidth={2.1} aria-hidden="true" />;
+    case 'transport':
+      return <Bus className={cls} strokeWidth={2.1} aria-hidden="true" />;
+    case 'blood':
+      return <Droplets className={cls} strokeWidth={2.2} aria-hidden="true" />;
+    case 'other':
+      return <Phone className={cls} strokeWidth={2.2} aria-hidden="true" />;
+  }
 }
 
 export function ContactCard({
@@ -54,144 +82,50 @@ export function ContactCard({
 
   const hasMultiplePhones = phoneRows.length > 1;
   const issueNote = contact.purposeOrIssue?.trim() ?? '';
-  const showServiceDescLabel =
-    contact.category === 'hospital' ||
-    contact.category === 'police' ||
-    contact.category === 'fire' ||
-    contact.category === 'ambulance' ||
-    contact.category === 'electricity' ||
-    contact.category === 'municipality' ||
-    contact.category === 'transport' ||
-    contact.category === 'blood' ||
-    contact.category === 'other';
-
-  const renderLeadingBadge = () => {
-    if (contact.category === 'police') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1B2A41]/10 text-[#1B2A41]"
-          aria-hidden="true"
-        >
-          <Shield className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    if (contact.category === 'fire') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D94848]/12 text-[#D94848]"
-          aria-hidden="true"
-        >
-          <Flame className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    if (contact.category === 'ambulance') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#4A9A6A]/15 text-[#2E7249]"
-          aria-hidden="true"
-        >
-          <Ambulance className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    if (contact.category === 'electricity') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D18A3A]/15 text-[#B46E1E]"
-          aria-hidden="true"
-        >
-          <Zap className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    if (contact.category === 'municipality') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#3B6FD4]/14 text-[#2E5AB8]"
-          aria-hidden="true"
-        >
-          <Landmark className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    if (contact.category === 'transport') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2B8A7E]/14 text-[#227167]"
-          aria-hidden="true"
-        >
-          <Bus className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    if (contact.category === 'blood') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#C93B5B]/14 text-[#B22D4C]"
-          aria-hidden="true"
-        >
-          <Droplets className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    if (contact.category === 'other') {
-      return (
-        <span
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#7A6AC9]/14 text-[#5E4EB0]"
-          aria-hidden="true"
-        >
-          <PhoneCall className="h-4 w-4" strokeWidth={2.2} />
-        </span>
-      );
-    }
-    return null;
-  };
-
-  const leadingBadge = renderLeadingBadge();
+  const theme = CATEGORY_THEME[contact.category];
 
   return (
-    <article className="flex flex-col justify-between rounded-[16px] border border-[#E8E4DC] border-l-[3px] border-l-[#D94848] bg-white p-4 sm:p-5 shadow-[0_4px_14px_rgba(27,42,65,0.045)] transition-colors hover:border-[#D6CFC3] hover:border-l-[#D94848]">
+    <article className="flex flex-col justify-between rounded-[17px] border border-white bg-white px-3.5 py-3 sm:px-4 sm:py-3.5 ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.12),0_4px_9px_-2px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-[0_14px_26px_-4px_rgba(15,23,42,0.16),0_5px_12px_-2px_rgba(15,23,42,0.08)]">
       <div>
-        <div className="flex items-start gap-2.5">
-          {leadingBadge}
+        {/* Compact Header: Glossy Category Icon + 1-Line Bold Headline + 1-Line Compact Area */}
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-[10px] ${theme.iconBgClass}`}
+            aria-hidden="true"
+          >
+            {renderCategoryMiniIcon(contact.category)}
+          </span>
+
           <div className="min-w-0 flex-1">
-            <h3 className="text-[17.5px] sm:text-[18.5px] font-bold leading-[1.45] text-[#1E293B]">
+            <h3 className="text-[15.5px] sm:text-[17px] font-bold leading-[1.3] text-[#111827]">
               {contact.name}
             </h3>
 
             {(contact.area || categoryLabel) && (
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px] font-medium leading-[1.5] text-[#64748B]">
+              <p className="mt-0.5 truncate text-[12px] sm:text-[13px] font-medium leading-[1.35] text-[#64748B]">
                 {contact.area && <span>এলাকা: {contact.area}</span>}
                 {contact.area && categoryLabel && (
-                  <span aria-hidden="true" className="text-slate-300">
+                  <span aria-hidden="true" className="mx-1.5 text-slate-300">
                     •
                   </span>
                 )}
                 {categoryLabel && <span>{categoryLabel}</span>}
-              </div>
+              </p>
             )}
           </div>
         </div>
 
-        {/* Purpose / Issue note when provided */}
+        {/* Compact 1-3 line description without cutting off text */}
         {issueNote && (
-          <div className="mt-3 rounded-xl border border-[#ECE8DF] bg-[#F7F5F0]/85 px-3.5 py-3">
-            <p className="text-[13.5px] font-semibold leading-[1.45] text-[#1B2A41]">
-              {showServiceDescLabel
-                ? 'সেবার বিবরণ'
-                : 'কোন সমস্যায় কল করবেন'}
-            </p>
-            <p className="mt-1 text-[15px] sm:text-[15.5px] font-normal leading-[1.65] text-[#475569]">
-              {issueNote}
-            </p>
-          </div>
+          <p className="mt-2 rounded-[10px] bg-[#F4F6FA] px-2.5 py-1.5 text-[12.5px] sm:text-[13.5px] font-normal leading-[1.45] text-[#475569]">
+            {issueNote}
+          </p>
         )}
       </div>
 
+      {/* Compact Phone Rows — Copy & Call buttons ALWAYS right beside each number */}
       {phoneRows.length > 0 && (
-        <div className="mt-4 divide-y divide-[#F0EDE6] border-t border-[#F0EDE6]">
+        <div className="mt-2.5 divide-y divide-slate-100 border-t border-slate-100">
           {phoneRows.map(({label, cleanPhone, note}, index) => {
             const copyKey = `${contact.id}-${index}`;
             const isCopied = copiedId === copyKey;
@@ -202,53 +136,44 @@ export function ContactCard({
                 : 'জরুরি নম্বর');
 
             return (
-              <div
-                key={copyKey}
-                className="py-3 first:pt-3.5 last:pb-0"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <span
-                      className={`block leading-[1.45] ${
-                        label
-                          ? 'text-[13.5px] font-semibold text-[#334155]'
-                          : 'text-[12.5px] font-medium text-[#64748B]'
-                      }`}
-                    >
+              <div key={copyKey} className="py-2 first:pt-2.5 last:pb-0">
+                <div className="flex flex-nowrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-[11.5px] sm:text-[12.5px] font-semibold leading-[1.3] text-[#64748B]">
                       {numberLabel}
                     </span>
                     <a
                       href={`tel:${cleanPhone}`}
-                      className="font-phone text-[19px] sm:text-[20px] font-semibold tracking-wide text-[#1B2A41] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41]"
+                      className="font-phone block whitespace-nowrap text-[15.5px] sm:text-[17.5px] font-bold leading-[1.3] text-[#1B2A41] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41]"
                       aria-label={`${contact.name} ${numberLabel}-এ কল করুন: ${cleanPhone}`}
                     >
                       {cleanPhone}
                     </a>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => onCopy(cleanPhone, copyKey)}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] border px-3.5 py-2 text-[14.5px] font-semibold transition-all active:scale-[0.98] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41] ${
+                      className={`inline-flex h-[34px] sm:h-[38px] shrink-0 items-center justify-center gap-1 rounded-[10px] border px-2.5 sm:px-3 text-[12px] sm:text-[13.5px] font-semibold transition-all active:scale-[0.97] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41] ${
                         isCopied
                           ? 'border-[#4A9A6A]/35 bg-[#4A9A6A]/10 text-[#2E7249]'
-                          : 'border-[#E2DDD3] bg-white text-[#475569] hover:bg-[#F7F5F0]'
+                          : 'border-slate-200/90 bg-[#F8FAFC] text-[#475569] hover:bg-slate-100'
                       }`}
                       aria-label={`${cleanPhone} নম্বর কপি করুন`}
                     >
                       {isCopied ? (
                         <>
                           <Check
-                            className="h-4 w-4 shrink-0"
+                            className="h-3.5 w-3.5 shrink-0"
                             aria-hidden="true"
                           />
-                          <span>কপি হয়েছে</span>
+                          <span>হয়েছে</span>
                         </>
                       ) : (
                         <>
                           <Copy
-                            className="h-4 w-4 shrink-0"
+                            className="h-3.5 w-3.5 shrink-0"
                             aria-hidden="true"
                           />
                           <span>কপি</span>
@@ -258,10 +183,10 @@ export function ContactCard({
 
                     <a
                       href={`tel:${cleanPhone}`}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[14px] bg-[#D94848] px-4 py-2 text-[15px] font-semibold text-white shadow-xs transition-all hover:bg-[#C43C3C] active:scale-[0.98] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94848]"
+                      className="inline-flex h-[34px] sm:h-[38px] shrink-0 items-center justify-center gap-1 rounded-[10px] bg-gradient-to-r from-[#E24A4A] to-[#D13A3A] px-2.5 sm:px-3.5 text-[12.5px] sm:text-[13.5px] font-bold text-white shadow-[0_4px_10px_-2px_rgba(217,72,72,0.4)] transition-all hover:brightness-105 active:scale-[0.97] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94848]"
                     >
                       <PhoneCall
-                        className="h-4 w-4 shrink-0"
+                        className="h-3.5 w-3.5 shrink-0"
                         aria-hidden="true"
                       />
                       <span>কল করুন</span>
@@ -270,7 +195,7 @@ export function ContactCard({
                 </div>
 
                 {note && (
-                  <p className="mt-1.5 text-[13.5px] sm:text-[14px] font-normal leading-[1.55] text-[#475569]">
+                  <p className="mt-1 line-clamp-2 text-[11.5px] sm:text-[12.5px] font-normal leading-[1.4] text-[#64748B]">
                     {note}
                   </p>
                 )}

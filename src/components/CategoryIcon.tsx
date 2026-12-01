@@ -20,68 +20,77 @@ export interface CategoryThemeSpec {
 }
 
 export const CATEGORY_THEME: Record<CategoryId, CategoryThemeSpec> = {
-  police: {
-    accentHex: '#1B2A41',
-    topBarClass: 'bg-[#1B2A41]',
-    iconBgClass: 'bg-[#1B2A41]/10',
-    iconTextClass: 'text-[#1B2A41]',
-    pillBgClass: 'bg-[#1B2A41]',
-  },
   fire: {
-    accentHex: '#D94848',
-    topBarClass: 'bg-[#D94848]',
-    iconBgClass: 'bg-[#D94848]/12',
-    iconTextClass: 'text-[#D94848]',
-    pillBgClass: 'bg-[#D94848]',
+    accentHex: '#F06431',
+    topBarClass: 'bg-[#F06431]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#FFA45B] via-[#F97E3F] to-[#EA592A] shadow-[0_6px_14px_-2px_rgba(234,89,42,0.44)] ring-1 ring-inset ring-white/30',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#F06431]',
   },
-  ambulance: {
-    accentHex: '#4A9A6A',
-    topBarClass: 'bg-[#4A9A6A]',
-    iconBgClass: 'bg-[#4A9A6A]/12',
-    iconTextClass: 'text-[#4A9A6A]',
-    pillBgClass: 'bg-[#4A9A6A]',
+  police: {
+    accentHex: '#2A4369',
+    topBarClass: 'bg-[#2A4369]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#5274A3] via-[#375480] to-[#1F3558] shadow-[0_6px_14px_-2px_rgba(31,53,88,0.44)] ring-1 ring-inset ring-white/25',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#2A4369]',
   },
   hospital: {
-    accentHex: '#3A9AA8',
-    topBarClass: 'bg-[#3A9AA8]',
-    iconBgClass: 'bg-[#3A9AA8]/12',
-    iconTextClass: 'text-[#3A9AA8]',
-    pillBgClass: 'bg-[#3A9AA8]',
+    accentHex: '#DF4156',
+    topBarClass: 'bg-[#DF4156]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#FC7787] via-[#EE5266] to-[#D6364B] shadow-[0_6px_14px_-2px_rgba(214,54,75,0.42)] ring-1 ring-inset ring-white/30',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#DF4156]',
+  },
+  ambulance: {
+    accentHex: '#3D73DC',
+    topBarClass: 'bg-[#3D73DC]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#74ADFF] via-[#4E86EB] to-[#3164C9] shadow-[0_6px_14px_-2px_rgba(49,100,201,0.42)] ring-1 ring-inset ring-white/30',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#3D73DC]',
   },
   electricity: {
-    accentHex: '#D18A3A',
-    topBarClass: 'bg-[#D18A3A]',
-    iconBgClass: 'bg-[#D18A3A]/12',
-    iconTextClass: 'text-[#D18A3A]',
-    pillBgClass: 'bg-[#D18A3A]',
+    accentHex: '#EE9E23',
+    topBarClass: 'bg-[#EE9E23]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#FFD96E] via-[#F7B73A] to-[#E6931B] shadow-[0_6px_14px_-2px_rgba(230,147,27,0.44)] ring-1 ring-inset ring-white/35',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#EE9E23]',
   },
   municipality: {
-    accentHex: '#3B6FD4',
-    topBarClass: 'bg-[#3B6FD4]',
-    iconBgClass: 'bg-[#3B6FD4]/12',
-    iconTextClass: 'text-[#2E5AB8]',
-    pillBgClass: 'bg-[#3B6FD4]',
+    accentHex: '#2B9370',
+    topBarClass: 'bg-[#2B9370]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#64CA9F] via-[#3EAA82] to-[#238665] shadow-[0_6px_14px_-2px_rgba(35,134,101,0.42)] ring-1 ring-inset ring-white/30',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#2B9370]',
   },
   transport: {
-    accentHex: '#2B8A7E',
-    topBarClass: 'bg-[#2B8A7E]',
-    iconBgClass: 'bg-[#2B8A7E]/12',
-    iconTextClass: 'text-[#227167]',
-    pillBgClass: 'bg-[#2B8A7E]',
+    accentHex: '#426CC6',
+    topBarClass: 'bg-[#426CC6]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#749EEB] via-[#537FD8] to-[#365DB8] shadow-[0_6px_14px_-2px_rgba(54,93,184,0.42)] ring-1 ring-inset ring-white/30',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#426CC6]',
   },
   blood: {
-    accentHex: '#C93B5B',
-    topBarClass: 'bg-[#C93B5B]',
-    iconBgClass: 'bg-[#C93B5B]/12',
-    iconTextClass: 'text-[#B22D4C]',
-    pillBgClass: 'bg-[#C93B5B]',
+    accentHex: '#D7364B',
+    topBarClass: 'bg-[#D7364B]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#FA7383] via-[#E84D61] to-[#CE2E43] shadow-[0_6px_14px_-2px_rgba(206,46,67,0.42)] ring-1 ring-inset ring-white/30',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#D7364B]',
   },
   other: {
-    accentHex: '#7A6AC9',
-    topBarClass: 'bg-[#7A6AC9]',
-    iconBgClass: 'bg-[#7A6AC9]/12',
-    iconTextClass: 'text-[#7A6AC9]',
-    pillBgClass: 'bg-[#7A6AC9]',
+    accentHex: '#624FC6',
+    topBarClass: 'bg-[#624FC6]',
+    iconBgClass:
+      'bg-gradient-to-br from-[#9584E6] via-[#7562D5] to-[#5642BA] shadow-[0_6px_14px_-2px_rgba(86,66,186,0.42)] ring-1 ring-inset ring-white/30',
+    iconTextClass: 'text-white',
+    pillBgClass: 'bg-[#624FC6]',
   },
 };
 
@@ -94,37 +103,37 @@ export function CategoryIcon({categoryId, size = 'lg'}: CategoryIconProps) {
   const theme = CATEGORY_THEME[categoryId];
   const boxClass =
     size === 'lg'
-      ? 'h-12 w-12 rounded-xl'
+      ? 'h-12 w-12 rounded-[14px]'
       : size === 'md'
-        ? 'h-10 w-10 sm:h-11 sm:w-11 rounded-xl'
-        : 'h-8.5 w-8.5 sm:h-9.5 sm:w-9.5 rounded-lg';
+        ? 'h-11 w-11 sm:h-12 sm:w-12 rounded-[13px]'
+        : 'h-10 w-10 sm:h-11 sm:w-11 rounded-[12px]';
   const iconClass =
     size === 'lg'
       ? 'h-6 w-6'
       : size === 'md'
-        ? 'h-5 w-5 sm:h-5.5 sm:w-5.5'
-        : 'h-4.5 w-4.5 sm:h-5 sm:w-5';
+        ? 'h-5.5 w-5.5 sm:h-6 sm:w-6'
+        : 'h-5 w-5 sm:h-5.5 sm:w-5.5';
 
   const renderIcon = () => {
     switch (categoryId) {
       case 'police':
-        return <Shield className={iconClass} aria-hidden="true" />;
+        return <Shield className={iconClass} strokeWidth={2.2} aria-hidden="true" />;
       case 'fire':
-        return <Flame className={iconClass} aria-hidden="true" />;
+        return <Flame className={iconClass} strokeWidth={2.2} aria-hidden="true" />;
       case 'ambulance':
-        return <Ambulance className={iconClass} aria-hidden="true" />;
+        return <Ambulance className={iconClass} strokeWidth={2.1} aria-hidden="true" />;
       case 'hospital':
-        return <Hospital className={iconClass} aria-hidden="true" />;
+        return <Hospital className={iconClass} strokeWidth={2.1} aria-hidden="true" />;
       case 'electricity':
-        return <Zap className={iconClass} aria-hidden="true" />;
+        return <Zap className={iconClass} strokeWidth={2.2} aria-hidden="true" />;
       case 'municipality':
-        return <Landmark className={iconClass} aria-hidden="true" />;
+        return <Landmark className={iconClass} strokeWidth={2.1} aria-hidden="true" />;
       case 'transport':
-        return <Bus className={iconClass} aria-hidden="true" />;
+        return <Bus className={iconClass} strokeWidth={2.1} aria-hidden="true" />;
       case 'blood':
-        return <Droplets className={iconClass} aria-hidden="true" />;
+        return <Droplets className={iconClass} strokeWidth={2.2} aria-hidden="true" />;
       case 'other':
-        return <Phone className={iconClass} aria-hidden="true" />;
+        return <Phone className={iconClass} strokeWidth={2.2} aria-hidden="true" />;
     }
   };
 

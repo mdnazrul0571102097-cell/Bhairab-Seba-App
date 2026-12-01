@@ -56,6 +56,8 @@ export interface ContactEntry {
   secondaryPhone?: string;
   /** Optional list of labeled phone numbers (used when an entry has multiple role-specific numbers) */
   phones?: ContactPhoneItem[];
+  /** Optional sub-group ID for categories with horizontal sub-tabs (e.g., 'pourashava' | 'upazila' | 'bhumi') */
+  subGroup?: 'pourashava' | 'upazila' | 'bhumi';
   /** Optional "কোন সমস্যায় কল করবেন" / বিবরণ in clear Bengali */
   purposeOrIssue?: string;
   /** Optional area name in Bhairab in Bengali */
@@ -63,23 +65,18 @@ export interface ContactEntry {
 }
 
 /**
- * হোম স্ক্রিনের ৬টি মূল ক্যাটাগরি (ক্রমানুসারে)
+ * হোম স্ক্রিনের মূল ক্যাটাগরি (ব্যবহারকারীর নির্দিষ্ট ক্রমানুসারে)
  */
 export const SERVICE_CATEGORIES: ServiceCategory[] = [
-  {
-    id: 'police',
-    title: 'থানা ও পুলিশ',
-    shortNote: 'জরুরি প্রয়োজনে থানার সাথে যোগাযোগ',
-  },
   {
     id: 'fire',
     title: 'ফায়ার সার্ভিস',
     shortNote: 'আগুন, দুর্ঘটনা ও উদ্ধার সহায়তা',
   },
   {
-    id: 'ambulance',
-    title: 'অ্যাম্বুলেন্স',
-    shortNote: 'জরুরি রোগী পরিবহন সেবা',
+    id: 'police',
+    title: 'থানা ও পুলিশ',
+    shortNote: 'জরুরি প্রয়োজনে থানার সাথে যোগাযোগ',
   },
   {
     id: 'hospital',
@@ -87,19 +84,24 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     shortNote: 'চিকিৎসা ও জরুরি স্বাস্থ্যসেবা',
   },
   {
+    id: 'ambulance',
+    title: 'অ্যাম্বুলেন্স',
+    shortNote: 'জরুরি রোগী পরিবহন সেবা',
+  },
+  {
     id: 'electricity',
-    title: 'বিদ্যুৎ ও গ্যাস জরুরি সেবা',
+    title: 'বিদ্যুৎ ও গ্যাস',
     shortNote: 'বিদ্যুৎ বিভ্রাট, গ্যাস ও জরুরি অভিযোগ',
   },
   {
     id: 'municipality',
-    title: 'পৌরসভা ও ইউনিয়ন সেবা',
-    shortNote: 'পৌরসভা ও ইউনিয়ন পরিষদ যোগাযোগ',
+    title: 'পৌরসভা ও উপজেলা সেবা',
+    shortNote: 'পৌরসভা, উপজেলা ও ভূমি সেবা যোগাযোগ',
   },
   {
     id: 'transport',
-    title: 'যাতায়াত ও পরিবহন',
-    shortNote: 'রেলস্টেশন, বাস ও নৌপথ যোগাযোগ',
+    title: 'যাতায়াত',
+    shortNote: 'ট্রেন সময়সূচি, বাস ও প্রাইভেট কার সেবা',
   },
   {
     id: 'blood',
@@ -500,7 +502,7 @@ export const BHAIRAB_CONTACTS: ContactEntry[] = [
     name: 'তিতাস গ্যাস — ব্যবস্থাপক (ভৈরব কার্যালয়)',
     area: 'ভৈরব কার্যালয়, ভৈরব',
     purposeOrIssue:
-      'তিতাস গ্যাস ট্রান্সমিশন অ্যান্ড ডিস্ট্রিবিউশন পিএলসি-এর ভৈরব কার্যালয়ের ব্যবস্থাপক (Manager, Bhairab) পদমর্যাদার দায়িত্বপ্রাপ্ত কর্মকর্তার সরকারি নম্বর; ভৈরব এলাকায় গ্যাস সরবরাহ-সংক্রান্ত জরুরি ও দাপ্তরিক যোগাযোগে কল করুন।',
+      'তিতাস গ্যাস ভৈরব কার্যালয়ের ব্যবস্থাপক (Manager)-এর সরকারি নম্বর। ভৈরব এলাকায় গ্যাস সরবরাহ-সংক্রান্ত জরুরি ও দাপ্তরিক প্রয়োজনে কল করুন।',
     phone: '01952277351',
     phones: [
       {
@@ -517,6 +519,191 @@ export const BHAIRAB_CONTACTS: ContactEntry[] = [
     purposeOrIssue:
       'গ্যাস লাইন লিকেজ, গ্যাসের গন্ধ ছড়ানো বা পাইপলাইনে আগুন লাগার ঝুঁকি দেখা দিলে তাৎক্ষণিক কল করুন।',
     area: '২৪ ঘণ্টা জরুরি সেবা',
+  },
+
+  // ==========================================================================
+  // ৫.১ পৌরসভা ও উপজেলা সেবা (municipality) — পৌরসভা, উপজেলা ও ভূমি সেবা
+  // ==========================================================================
+  {
+    id: 'muni-pourashava-office',
+    category: 'municipality',
+    subGroup: 'pourashava',
+    name: 'পৌরসভা অফিস (অফিস চলাকালীন)',
+    area: 'ভৈরব পৌরসভা, ভৈরব',
+    purposeOrIssue:
+      'জন্ম নিবন্ধন, ট্রেড লাইসেন্স, হোল্ডিং ট্যাক্স ও নাগরিক সনদের তথ্যের জন্য কল করুন।',
+    phone: '0222446800',
+    phones: [{label: 'অফিস ফোন', number: '0222446800'}],
+  },
+  {
+    id: 'muni-pourashava-admin-officer',
+    category: 'municipality',
+    subGroup: 'pourashava',
+    name: 'প্রশাসনিক কর্মকর্তা',
+    area: 'ভৈরব পৌরসভা, ভৈরব',
+    purposeOrIssue:
+      'রাস্তা, ড্রেন, সড়কবাতি, ময়লা ও পানি সমস্যার অভিযোগের জন্য কল করুন।',
+    phone: '01747402840',
+    phones: [{label: 'মোবাইল নম্বর', number: '01747402840'}],
+  },
+  {
+    id: 'muni-pourashava-executive-officer',
+    category: 'municipality',
+    subGroup: 'pourashava',
+    name: 'পৌর নির্বাহী কর্মকর্তা',
+    area: 'ভৈরব পৌরসভা, ভৈরব',
+    purposeOrIssue:
+      'অভিযোগের পর অফিস থেকে সমাধান না পেলে বা জরুরি প্রশাসনিক প্রয়োজনে কল করুন।',
+    phone: '01711275694',
+    phones: [{label: 'মোবাইল নম্বর', number: '01711275694'}],
+  },
+  {
+    id: 'muni-upazila-uno-office',
+    category: 'municipality',
+    subGroup: 'upazila',
+    name: 'উপজেলা নির্বাহী অফিসার (ইউএনও) অফিস',
+    area: 'ভৈরব উপজেলা পরিষদ, ভৈরব',
+    purposeOrIssue:
+      'উপজেলার কোনো সরকারি কাজ আটকে গেলে, পৌরসভা বা ইউনিয়ন থেকে সমাধান না পেলে, বা উপজেলা পর্যায়ে কোনো অভিযোগ জানাতে কল করুন।',
+    phone: '02224467002',
+    phones: [{label: 'অফিস ফোন', number: '02224467002'}],
+  },
+  {
+    id: 'muni-upazila-uno-mobile',
+    category: 'municipality',
+    subGroup: 'upazila',
+    name: 'উপজেলা নির্বাহী অফিসার (ইউএনও) - অফিসিয়াল মোবাইল',
+    area: 'ভৈরব উপজেলা, কিশোরগঞ্জ',
+    purposeOrIssue:
+      'অফিস থেকে সমাধান না পেলে, জরুরি অভিযোগ বা সরাসরি ইউএনও-কে জানাতে কল করুন।',
+    phone: '01332857135',
+    phones: [{label: 'অফিসিয়াল মোবাইল', number: '01332857135'}],
+  },
+  {
+    id: 'muni-bhumi-office',
+    category: 'municipality',
+    subGroup: 'bhumi',
+    name: 'ভূমি অফিস',
+    area: 'উপজেলা ভূমি অফিস, ভৈরব',
+    purposeOrIssue:
+      'নামজারি, খাজনা ও ভূমি সংক্রান্ত সাধারণ তথ্যের জন্য অফিস সময়ে কল করুন।',
+    phone: '02224467009',
+    phones: [{label: 'অফিস ফোন', number: '02224467009'}],
+  },
+  {
+    id: 'muni-bhumi-acland',
+    category: 'municipality',
+    subGroup: 'bhumi',
+    name: 'সহকারী কমিশনার (ভূমি)',
+    area: 'উপজেলা ভূমি অফিস, ভৈরব',
+    purposeOrIssue:
+      'নামজারির শুনানি, জরুরি ভূমি সমস্যা বা অফিস থেকে সমাধান না পেলে এই নম্বরে অভিযোগ করুন।',
+    phone: '01332857136',
+    phones: [{label: 'মোবাইল নম্বর', number: '01332857136'}],
+  },
+
+  // ==========================================================================
+  // ৫.২ যাতায়াত — প্রাইভেট কার / রেন্ট-এ-কার (transport)
+  // ==========================================================================
+  {
+    id: 'trans-car-furkan',
+    category: 'transport',
+    name: 'ফুরকান রেন্ট এ কার',
+    area: 'ভৈরব',
+    phone: '01759240330',
+    secondaryPhone: '01959240149',
+    phones: [
+      {label: 'যোগাযোগ নম্বর ১', number: '01759240330'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01959240149'},
+    ],
+  },
+  {
+    id: 'trans-car-priyojon',
+    category: 'transport',
+    name: 'প্রিয়জন রেন্ট-এ-কার',
+    area: 'ভৈরব',
+    phone: '01750834500',
+    secondaryPhone: '01876677687',
+    phones: [
+      {label: 'যোগাযোগ নম্বর ১', number: '01750834500'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01876677687'},
+    ],
+  },
+  {
+    id: 'trans-car-sharif',
+    category: 'transport',
+    name: 'শরীফ রেন্ট-এ কার',
+    area: 'ভৈরব',
+    phone: '01980368263',
+    secondaryPhone: '01815109785',
+    phones: [
+      {label: 'যোগাযোগ নম্বর ১', number: '01980368263'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01815109785'},
+    ],
+  },
+  {
+    id: 'trans-car-bismillah',
+    category: 'transport',
+    name: 'বিসমিল্লাহ রেন্ট-এ কার',
+    area: 'ভৈরব',
+    phone: '01639492619',
+    secondaryPhone: '01302739319',
+    phones: [
+      {label: 'যোগাযোগ নম্বর ১', number: '01639492619'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01302739319'},
+    ],
+  },
+  {
+    id: 'trans-car-bhromon-bilash',
+    category: 'transport',
+    name: 'ভ্রমণ বিলাস রেন্ট এ কার',
+    area: 'ভৈরব',
+    phone: '01308867970',
+    secondaryPhone: '01643851121',
+    phones: [
+      {label: 'যোগাযোগ নম্বর ১', number: '01308867970'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01643851121'},
+    ],
+  },
+  {
+    id: 'trans-car-mahid',
+    category: 'transport',
+    name: 'মাহিদ রেন্ট এ-কার',
+    area: 'ভৈরব',
+    phone: '01711271057',
+    phones: [{label: 'যোগাযোগ নম্বর', number: '01711271057'}],
+  },
+  {
+    id: 'trans-car-bhai-bhai',
+    category: 'transport',
+    name: 'ভাই ভাই রেন্ট-এ কার',
+    area: 'ভৈরব',
+    phone: '01749208054',
+    secondaryPhone: '01933691072',
+    phones: [
+      {label: 'যোগাযোগ নম্বর ১', number: '01749208054'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01933691072'},
+    ],
+  },
+  {
+    id: 'trans-car-bhairab-rent-a-car',
+    category: 'transport',
+    name: 'ভৈরব রেন্ট-এ-কার',
+    area: 'ভৈরব',
+    phone: '01328392410',
+    secondaryPhone: '01733964170',
+    phones: [
+      {label: 'যোগাযোগ নম্বর ১', number: '01328392410'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01733964170'},
+    ],
+  },
+  {
+    id: 'trans-car-bhairab-rent-car',
+    category: 'transport',
+    name: 'ভৈরব রেন্ট কার',
+    area: 'ভৈরব',
+    phone: '01729759098',
+    phones: [{label: 'যোগাযোগ নম্বর', number: '01729759098'}],
   },
 
   // ==========================================================================
