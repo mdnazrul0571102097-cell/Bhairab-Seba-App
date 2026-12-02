@@ -3,10 +3,8 @@ import {
   Award,
   Building2,
   Compass,
-  Info,
   Landmark,
   MapPin,
-  MessageCircle,
   Navigation,
   ShieldCheck,
   Waves,
@@ -82,23 +80,33 @@ export function AboutBhairabView({logoSrc, onBack}: AboutBhairabViewProps) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F7F5F0]">
-      {/* Compact Soft Matte Slate-Navy Header */}
-      <header className="sticky top-0 z-30 rounded-b-[20px] bg-[#1B2A41] text-white shadow-[0_6px_18px_rgba(27,42,65,0.12)]">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
+    <div className="min-h-dvh bg-[#EEF1F6]">
+      {/* Compact Brighter Bhairab Bridges Header matching Home Screen */}
+      <header className="sticky top-0 z-30 overflow-hidden rounded-b-[22px] bg-[#1C3154] text-white shadow-[0_8px_22px_-6px_rgba(15,23,42,0.28)]">
+        <img
+          src="/header-bridges.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-70 brightness-110"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#172B4B]/60 via-[#1F3861]/42 to-[#142644]/72"
+        />
+        <div className="relative z-10 mx-auto flex max-w-5xl items-center gap-3 px-3.5 py-2.5 sm:px-6 sm:py-3">
           <button
             type="button"
             onClick={onBack}
             aria-label="হোম স্ক্রিনে ফিরে যান"
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A86A]"
+            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl bg-white/14 text-white backdrop-blur-[2px] transition-colors hover:bg-white/22 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EBC475]"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-[20px] sm:text-[22px] font-bold leading-[1.35] text-[#C9A86A]">
+            <h1 className="truncate text-[19.5px] sm:text-[22px] font-bold leading-[1.3] text-[#EBC475] drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
               {ABOUT_BHAIRAB.pageHeaderTitle}
             </h1>
-            <p className="truncate text-[13.5px] font-medium leading-[1.45] text-[#C9A86A]">
+            <p className="truncate text-[12.5px] sm:text-[13.5px] font-medium leading-[1.35] text-white/90">
               ভৈরব উপজেলা, কিশোরগঞ্জ
             </p>
           </div>
@@ -219,34 +227,6 @@ export function AboutBhairabView({logoSrc, onBack}: AboutBhairabViewProps) {
           <p className="mt-3 text-[15.5px] sm:text-[16px] font-normal leading-[1.75] text-[#1E293B]">
             {ABOUT_BHAIRAB.appNoteBody}
           </p>
-        </section>
-
-        {/* ৪. Contact & Update Note: হালকা কমলা/সফট অ্যাম্বার বক্স + WhatsApp Button */}
-        <section className="rounded-[18px] border border-[#FCD34D]/80 border-l-[5px] border-l-[#D97706] bg-gradient-to-br from-[#FFFBEB] to-[#FFF7ED] p-5 sm:p-6 shadow-[0_4px_14px_rgba(217,119,6,0.08)]">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]"
-              aria-hidden="true"
-            >
-              <Info className="h-5 w-5" />
-            </span>
-            <h3 className="text-[18.5px] font-bold leading-[1.4] text-[#78350F]">
-              {ABOUT_BHAIRAB.supportTitle}
-            </h3>
-          </div>
-          <p className="mt-2.5 text-[15.5px] sm:text-[16px] font-normal leading-[1.75] text-[#1E293B]">
-            {ABOUT_BHAIRAB.supportNote}
-          </p>
-
-          <a
-            href={ABOUT_BHAIRAB.whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex min-h-[50px] w-full sm:w-auto sm:min-w-[240px] items-center justify-center gap-2.5 rounded-[14px] bg-[#16A34A] px-5 py-3 text-[16px] font-bold text-white shadow-xs transition-all hover:bg-[#15803D] active:scale-[0.98] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A34A]"
-          >
-            <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{ABOUT_BHAIRAB.whatsappButtonLabel}</span>
-          </a>
         </section>
       </main>
     </div>

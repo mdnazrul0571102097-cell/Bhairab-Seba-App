@@ -2,13 +2,16 @@ import {
   AlertTriangle,
   ArrowLeft,
   Clock,
+  Droplets,
   Info,
+  MessageCircle,
   PhoneCall,
   Search,
   X,
 } from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {
+  BLOOD_DONOR_INFO,
   matchesContactQuery,
   toBengaliCount,
   type ContactEntry,
@@ -23,6 +26,7 @@ interface CategoryViewProps {
   copiedId: string | null;
   onCopy: (phone: string, copyKey: string) => void;
   onBack: () => void;
+  onOpenContact?: () => void;
 }
 
 type MunicipalitySubTab = 'pourashava' | 'upazila' | 'bhumi';
@@ -39,6 +43,7 @@ export function CategoryView({
   copiedId,
   onCopy,
   onBack,
+  onOpenContact,
 }: CategoryViewProps) {
   const [localQuery, setLocalQuery] = useState('');
   const [municipalityTab, setMunicipalityTab] =
@@ -46,6 +51,7 @@ export function CategoryView({
 
   const isMunicipalityCategory = category.id === 'municipality';
   const isTransportCategory = category.id === 'transport';
+  const isBloodCategory = category.id === 'blood';
 
   const filteredContacts = useMemo(() => {
     const trimmed = localQuery.trim();
@@ -99,9 +105,11 @@ export function CategoryView({
             <p className="truncate text-[12.5px] sm:text-[13.5px] font-medium leading-[1.35] text-white/90">
               {isTransportCategory
                 ? 'ট্রেন সময়সূচি, বাস ও প্রাইভেট কার • ভৈরব'
-                : hasContacts
-                  ? `মোট ${toBengaliCount(contacts.length)}টি যাচাইকৃত তালিকা • ভৈরব`
-                  : 'শীঘ্রই যাচাইকৃত নম্বর যুক্ত করা হবে'}
+                : isBloodCategory && contacts.length === 0
+                  ? 'স্বেচ্ছায় রক্তদান ও জীবন বাঁচানোর উদ্যোগ • ভৈরব'
+                  : hasContacts
+                    ? `মোট ${toBengaliCount(contacts.length)}টি যাচাইকৃত তালিকা • ভৈরব`
+                    : 'শীঘ্রই যাচাইকৃত নম্বর যুক্ত করা হবে'}
             </p>
           </div>
         </div>
@@ -109,37 +117,73 @@ export function CategoryView({
 
       <main className="mx-auto max-w-5xl px-3.5 py-3.5 pb-12 sm:px-6 sm:py-5">
         {!hasContacts ? (
-          <div className="rounded-[18px] border border-white bg-white p-6 sm:p-7 text-center ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.12),0_4px_9px_-2px_rgba(15,23,42,0.06)]">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[13px] bg-gradient-to-br from-[#5274A3] to-[#1F3558] text-white shadow-[0_6px_14px_-2px_rgba(31,53,88,0.4)]">
-              <Clock className="h-6 w-6" aria-hidden="true" />
+          isBloodCategory ? (
+            <div className="rounded-[18px] border border-white bg-white p-5 sm:p-7 text-center ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.12),0_4px_9px_-2px_rgba(15,23,42,0.06)]">
+              <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-[15px] bg-gradient-to-br from-[#F05A66] to-[#D93845] text-white shadow-[0_6px_14px_-2px_rgba(217,56,69,0.42)]">
+                <Droplets className="h-6.5 w-6.5" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-[19px] sm:text-[21px] font-bold leading-[1.35] text-[#111827]">
+                {BLOOD_DONOR_INFO.title}
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-[15px] sm:text-[16px] font-medium leading-[1.65] text-[#334155]">
+                {BLOOD_DONOR_INFO.body}
+              </p>
+              <div className="mx-auto mt-4 max-w-md rounded-[14px] border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-[14px] sm:text-[15px] font-semibold leading-[1.6] text-[#9F1239]">
+                {BLOOD_DONOR_INFO.actionNote}
+              </div>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                {onOpenContact && (
+                  <button
+                    type="button"
+                    onClick={onOpenContact}
+                    className="inline-flex h-[44px] items-center justify-center gap-2 rounded-[13px] bg-gradient-to-r from-[#16A34A] to-[#15803D] px-5 text-[14.5px] font-bold text-white shadow-[0_5px_14px_-2px_rgba(22,163,74,0.4)] transition-all hover:brightness-105 active:scale-[0.98]"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>যোগাযোগ পাতায় যান</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="inline-flex h-[44px] items-center justify-center rounded-[13px] border border-slate-200 bg-white px-5 text-[14.5px] font-semibold text-[#475569] transition-colors hover:bg-slate-50"
+                >
+                  হোমপেজে ফিরুন
+                </button>
+              </div>
             </div>
-            <h2 className="mt-4 text-[18px] font-bold leading-[1.4] text-[#111827]">
-              শীঘ্রই যাচাইকৃত নম্বর যুক্ত করা হবে
-            </h2>
-            <p className="mx-auto mt-1.5 max-w-md text-[14px] sm:text-[15px] font-normal leading-[1.6] text-[#475569]">
-              সঠিক ও নির্ভুল তথ্য নিশ্চিত করতে “{category.title}” বিভাগের
-              ভৈরবের স্থানীয় নম্বরগুলো যাচাই করে যুক্ত করা হচ্ছে। তাৎক্ষণিক
-              জরুরি প্রয়োজনে জাতীয় জরুরি সেবা{' '}
-              <span className="font-phone font-bold text-[#1B2A41]">999</span>
-              -এ কল করতে পারেন।
-            </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-              <a
-                href="tel:999"
-                className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[13px] bg-gradient-to-r from-[#E24A4A] to-[#D13A3A] px-5 text-[14.5px] font-bold text-white shadow-[0_5px_14px_-2px_rgba(217,72,72,0.4)] transition-all hover:brightness-105 active:scale-[0.98]"
-              >
-                <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                <span>কল করুন (999)</span>
-              </a>
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex h-[42px] items-center justify-center rounded-[13px] border border-slate-200 bg-white px-5 text-[14.5px] font-semibold text-[#475569] transition-colors hover:bg-slate-50"
-              >
-                হোম স্ক্রিনে ফিরুন
-              </button>
+          ) : (
+            <div className="rounded-[18px] border border-white bg-white p-6 sm:p-7 text-center ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.12),0_4px_9px_-2px_rgba(15,23,42,0.06)]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[13px] bg-gradient-to-br from-[#5274A3] to-[#1F3558] text-white shadow-[0_6px_14px_-2px_rgba(31,53,88,0.4)]">
+                <Clock className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-[18px] font-bold leading-[1.4] text-[#111827]">
+                শীঘ্রই যাচাইকৃত নম্বর যুক্ত করা হবে
+              </h2>
+              <p className="mx-auto mt-1.5 max-w-md text-[14px] sm:text-[15px] font-normal leading-[1.6] text-[#475569]">
+                সঠিক ও নির্ভুল তথ্য নিশ্চিত করতে “{category.title}” বিভাগের
+                ভৈরবের স্থানীয় নম্বরগুলো যাচাই করে যুক্ত করা হচ্ছে। তাৎক্ষণিক
+                জরুরি প্রয়োজনে জাতীয় জরুরি সেবা{' '}
+                <span className="font-phone font-bold text-[#1B2A41]">999</span>
+                -এ কল করতে পারেন।
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <a
+                  href="tel:999"
+                  className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[13px] bg-gradient-to-r from-[#E24A4A] to-[#D13A3A] px-5 text-[14.5px] font-bold text-white shadow-[0_5px_14px_-2px_rgba(217,72,72,0.4)] transition-all hover:brightness-105 active:scale-[0.98]"
+                >
+                  <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                  <span>কল করুন (999)</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="inline-flex h-[42px] items-center justify-center rounded-[13px] border border-slate-200 bg-white px-5 text-[14.5px] font-semibold text-[#475569] transition-colors hover:bg-slate-50"
+                >
+                  হোম স্ক্রিনে ফিরুন
+                </button>
+              </div>
             </div>
-          </div>
+          )
         ) : (
           <>
             {contacts.length > 1 && (

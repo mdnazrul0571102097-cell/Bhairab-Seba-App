@@ -1,6 +1,9 @@
+import {App as CapApp} from '@capacitor/app';
+import {Capacitor} from '@capacitor/core';
 import {
   ChevronRight,
   Info,
+  MessageCircle,
   PhoneCall,
   Search,
   X,
@@ -10,10 +13,12 @@ import {AboutBhairabView} from './components/AboutBhairabView';
 import {CategoryIcon} from './components/CategoryIcon';
 import {CategoryView} from './components/CategoryView';
 import {ContactCard} from './components/ContactCard';
+import {ContactSupportView} from './components/ContactSupportView';
 import {PWAInstallButton} from './components/PWAInstallButton';
 import {
   ABOUT_BHAIRAB,
   BHAIRAB_CONTACTS,
+  CONTACT_SUPPORT,
   matchesContactQuery,
   SERVICE_CATEGORIES,
   toBengaliCount,
@@ -26,7 +31,8 @@ const HEADER_BANNER_PATH = '/header-bridges.jpg';
 type ActiveScreen =
   | {type: 'home'}
   | {type: 'category'; categoryId: CategoryId}
-  | {type: 'about'};
+  | {type: 'about'}
+  | {type: 'contact'};
 
 const CARD_TITLE_LINES: Partial<Record<CategoryId, [string, string]>> = {
   hospital: ['হাসপাতাল ও', 'ক্লিনিক'],
@@ -39,10 +45,20 @@ export default function App() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const screenRef = useRef<ActiveScreen>(screen);
+  const searchQueryRef = useRef<string>(searchQuery);
   const copyTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  // Sync browser/Android hardware back button with in-app navigation
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+
+  useEffect(() => {
+    searchQueryRef.current = searchQuery;
+  }, [searchQuery]);
+
+  // Sync Android hardware back button (Capacitor) & Web browser back button
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
       const state = event.state as ActiveScreen | null;
@@ -55,18 +71,48 @@ export default function App() {
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+
+    let capBackHandle: {remove: () => Promise<void>} | null = null;
+    if (Capacitor.isNativePlatform()) {
+      void CapApp.addListener('backButton', () => {
+        if (screenRef.current.type !== 'home') {
+          setScreen({type: 'home'});
+          window.scrollTo({top: 0, behavior: 'instant' as ScrollBehavior});
+          return;
+        }
+        if (searchQueryRef.current.trim().length > 0) {
+          setSearchQuery('');
+          return;
+        }
+        void CapApp.exitApp();
+      }).then((handle) => {
+        capBackHandle = handle;
+      });
+    }
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (capBackHandle) {
+        void capBackHandle.remove();
+      }
+    };
   }, []);
 
   const navigateTo = useCallback((next: ActiveScreen) => {
     setScreen(next);
-    window.history.pushState(next, '');
+    if (!Capacitor.isNativePlatform()) {
+      window.history.pushState(next, '');
+    }
     window.scrollTo({top: 0, behavior: 'instant' as ScrollBehavior});
   }, []);
 
   const navigateHome = useCallback(() => {
     setScreen({type: 'home'});
-    if (window.history.state && window.history.state.type !== 'home') {
+    if (
+      !Capacitor.isNativePlatform() &&
+      window.history.state &&
+      window.history.state.type !== 'home'
+    ) {
       window.history.back();
     } else {
       window.scrollTo({top: 0, behavior: 'instant' as ScrollBehavior});
@@ -151,6 +197,7 @@ export default function App() {
             copiedId={copiedId}
             onCopy={handleCopyPhone}
             onBack={navigateHome}
+            onOpenContact={() => navigateTo({type: 'contact'})}
           />
           {toastMessage && (
             <div
@@ -164,6 +211,11 @@ export default function App() {
         </>
       );
     }
+  }
+
+  // Contact / Support Screen
+  if (screen.type === 'contact') {
+    return <ContactSupportView onBack={navigateHome} />;
   }
 
   // About Bhairab Screen
@@ -191,8 +243,19 @@ export default function App() {
         />
 
         <div className="relative z-10 mx-auto max-w-5xl px-4 py-3.5 sm:px-6 sm:py-4">
-          <div className="absolute top-2.5 right-3 sm:right-5">
+          <div className="absolute top-2.5 left-3 sm:left-5">
             <PWAInstallButton />
+          </div>
+
+          <div className="absolute top-2.5 right-3 sm:right-5">
+            <button
+              type="button"
+              onClick={() => navigateTo({type: 'contact'})}
+              className="inline-flex items-center gap-1.5 rounded-[11px] border border-[#93C5FD]/35 bg-[#0F234A]/95 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 text-[12px] sm:text-[13.5px] font-bold text-white shadow-[0_3px_10px_rgba(7,16,36,0.45)] backdrop-blur-[2px] transition-all hover:bg-[#0B1B3B] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EBC475]"
+            >
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{CONTACT_SUPPORT.buttonLabel}</span>
+            </button>
           </div>
 
           <div className="flex flex-col items-center text-center">
@@ -335,10 +398,10 @@ export default function App() {
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="truncate text-[14.5px] sm:text-[16.5px] font-bold leading-[1.3] text-[#111827]">
-                    তাৎক্ষণিক বিপদে টোল-ফ্রি
+                    জরুরী বিপদে কল করুন
                   </h2>
                   <p className="mt-0.5 text-[12.5px] sm:text-[14px] font-medium leading-[1.35] text-[#475569]">
-                    জাতীয় জরুরি সেবা —{' '}
+                    জাতীয় হেল্পলাইন{' '}
                     <span className="font-phone font-bold text-[#111827]">
                       999
                     </span>
@@ -402,7 +465,7 @@ export default function App() {
                       {ABOUT_BHAIRAB.title}
                     </h3>
                     <p className="mt-0.5 truncate text-[13px] font-medium leading-[1.45] text-[#1E3A5F]">
-                      {ABOUT_BHAIRAB.subtitle}
+                      {ABOUT_BHAIRAB.homeSubtitle}
                     </p>
                   </div>
                 </div>

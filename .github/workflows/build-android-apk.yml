@@ -50,10 +50,10 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Generate Android app icon & splash screen (100% Full-Bleed)
+      - name: Generate Android app icon & splash screen (Thin White Border Frame)
         run: |
           if [ -d "resources" ]; then
-            npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor '#051E66' --splashBackgroundColor '#1B2A41'
+            npx capacitor-assets generate --android --assetPath resources --iconBackgroundColor '#FFFFFF' --splashBackgroundColor '#1B2A41'
           fi
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           cat <<'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
@@ -61,7 +61,7 @@ jobs:
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@mipmap/ic_launcher_background" />
               <foreground>
-                  <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.2%" />
+                  <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.67%" />
               </foreground>
           </adaptive-icon>
           EOF
