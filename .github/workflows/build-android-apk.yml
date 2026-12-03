@@ -1,4 +1,4 @@
-name: Build Bhairab Seba Universal Android APK
+name: Build Bhairab Seba Play Store AAB & Universal APK
 
 on:
   push:
@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-apk:
-    name: Build Universal APK (Offline Android)
+  build-playstore-release:
+    name: Build Signed Universal AAB (Play Store) & APK
     runs-on: ubuntu-latest
 
     steps:
@@ -35,10 +35,10 @@ jobs:
           SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
           echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-36" "platform-tools"
+          "$SDKMANAGER" "platforms;android-36" "platform-tools" "build-tools;36.0.0"
 
       - name: Install project dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Build production web bundle (100% Offline)
         run: npm run build
@@ -68,33 +68,558 @@ jobs:
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           ls -la android/app/src/main/res/mipmap-*/ic_launcher*.png android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
 
-      - name: Configure phone dialer intent visibility for Android 11+
+      - name: Configure phone dialer, Location & SMS permissions in AndroidManifest
         run: |
           node -e '
             const fs = require("fs");
             const file = "android/app/src/main/AndroidManifest.xml";
             let xml = fs.readFileSync(file, "utf8");
+            const additions = [];
+            if (!xml.includes("android.permission.ACCESS_FINE_LOCATION")) {
+              additions.push("    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />");
+            }
+            if (!xml.includes("android.permission.ACCESS_COARSE_LOCATION")) {
+              additions.push("    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />");
+            }
+            if (!xml.includes("android.permission.SEND_SMS")) {
+              additions.push("    <uses-permission android:name=\"android.permission.SEND_SMS\" />");
+            }
+            if (!xml.includes("android.hardware.telephony")) {
+              additions.push("    <uses-feature android:name=\"android.hardware.telephony\" android:required=\"false\" />");
+            }
+            if (!xml.includes("android.hardware.location.gps")) {
+              additions.push("    <uses-feature android:name=\"android.hardware.location.gps\" android:required=\"false\" />");
+            }
             if (!xml.includes("android.intent.action.DIAL")) {
-              const queries = `    <queries>\n        <intent>\n            <action android:name="android.intent.action.DIAL" />\n            <data android:scheme="tel" />\n        </intent>\n    </queries>\n</manifest>`;
-              xml = xml.replace("</manifest>", queries);
+              additions.push("    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.DIAL\" />\n            <data android:scheme=\"tel\" />\n        </intent>\n    </queries>");
+            }
+            if (additions.length > 0) {
+              xml = xml.replace("</manifest>", additions.join("\n") + "\n</manifest>");
               fs.writeFileSync(file, xml, "utf8");
             }
           '
 
-      - name: Build Universal Android APK
+      - name: Install native SosBridgePlugin & register in MainActivity
+        run: |
+          APP_JAVA_DIR="android/app/src/main/java/com/bhairabseba/app"
+          mkdir -p "$APP_JAVA_DIR"
+          cat <<'EOF' > "$APP_JAVA_DIR/SosBridgePlugin.java"
+          package com.bhairabseba.app;
+
+          import android.Manifest;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.location.Location;
+          import android.location.LocationListener;
+          import android.location.LocationManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.telephony.SmsManager;
+          import androidx.annotation.NonNull;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.location.LocationManagerCompat;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import org.json.JSONException;
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.concurrent.atomic.AtomicBoolean;
+
+          @CapacitorPlugin(
+              name = "SosBridge",
+              permissions = {
+                  @Permission(
+                      alias = "location",
+                      strings = {
+                          Manifest.permission.ACCESS_FINE_LOCATION,
+                          Manifest.permission.ACCESS_COARSE_LOCATION
+                      }
+                  ),
+                  @Permission(
+                      alias = "sms",
+                      strings = {
+                          Manifest.permission.SEND_SMS
+                      }
+                  )
+              }
+          )
+          public class SosBridgePlugin extends Plugin {
+
+              private JSObject buildPermissionResult() {
+                  Context ctx = getContext();
+                  boolean hasFine = ActivityCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                  boolean hasCoarse = ActivityCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                  boolean hasSms = ActivityCompat.checkSelfPermission(ctx, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+                  JSObject res = new JSObject();
+                  res.put("location", hasFine || hasCoarse);
+                  res.put("sms", hasSms);
+                  return res;
+              }
+
+              @PluginMethod
+              public void checkSosPermissions(PluginCall call) {
+                  call.resolve(buildPermissionResult());
+              }
+
+              @PluginMethod
+              public void requestSosPermissions(PluginCall call) {
+                  JSObject current = buildPermissionResult();
+                  if (current.optBoolean("location", false) && current.optBoolean("sms", false)) {
+                      call.resolve(current);
+                      return;
+                  }
+                  requestAllPermissions(call, "sosPermissionsCallback");
+              }
+
+              @PermissionCallback
+              private void sosPermissionsCallback(PluginCall call) {
+                  call.resolve(buildPermissionResult());
+              }
+
+              @PluginMethod
+              public void openAppSettings(PluginCall call) {
+                  Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                  Uri uri = Uri.fromParts("package", getContext().getPackageName(), null);
+                  intent.setData(uri);
+                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  getContext().startActivity(intent);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void getCurrentLocation(PluginCall call) {
+                  Context ctx = getContext();
+                  boolean hasFine = ActivityCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                  boolean hasCoarse = ActivityCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+
+                  if (!hasFine && !hasCoarse) {
+                      JSObject res = new JSObject();
+                      res.put("enabled", false);
+                      res.put("hasPermission", false);
+                      call.resolve(res);
+                      return;
+                  }
+
+                  LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+                  if (lm == null || !LocationManagerCompat.isLocationEnabled(lm)) {
+                      JSObject res = new JSObject();
+                      res.put("enabled", false);
+                      res.put("hasPermission", true);
+                      call.resolve(res);
+                      return;
+                  }
+
+                  boolean gpsOn = lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+                  boolean netOn = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+                  if (!gpsOn && !netOn) {
+                      JSObject res = new JSObject();
+                      res.put("enabled", false);
+                      res.put("hasPermission", true);
+                      call.resolve(res);
+                      return;
+                  }
+
+                  Handler mainHandler = new Handler(Looper.getMainLooper());
+                  AtomicBoolean finished = new AtomicBoolean(false);
+
+                  mainHandler.post(() -> {
+                      final LocationListener listener = new LocationListener() {
+                          @Override
+                          public void onLocationChanged(@NonNull Location location) {
+                              if (finished.compareAndSet(false, true)) {
+                                  try {
+                                      lm.removeUpdates(this);
+                                  } catch (Exception ignored) {}
+                                  JSObject res = new JSObject();
+                                  res.put("enabled", true);
+                                  res.put("hasPermission", true);
+                                  res.put("lat", location.getLatitude());
+                                  res.put("lng", location.getLongitude());
+                                  call.resolve(res);
+                              }
+                          }
+
+                          @Override
+                          public void onStatusChanged(String provider, int status, Bundle extras) {}
+
+                          @Override
+                          public void onProviderEnabled(@NonNull String provider) {}
+
+                          @Override
+                          public void onProviderDisabled(@NonNull String provider) {}
+                      };
+
+                      try {
+                          if (gpsOn) {
+                              lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0L, 0f, listener, Looper.getMainLooper());
+                          }
+                          if (netOn) {
+                              lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0L, 0f, listener, Looper.getMainLooper());
+                          }
+                      } catch (SecurityException se) {
+                          if (finished.compareAndSet(false, true)) {
+                              JSObject res = new JSObject();
+                              res.put("enabled", false);
+                              res.put("hasPermission", false);
+                              call.resolve(res);
+                          }
+                          return;
+                      }
+
+                      mainHandler.postDelayed(() -> {
+                          if (finished.compareAndSet(false, true)) {
+                              try {
+                                  lm.removeUpdates(listener);
+                              } catch (Exception ignored) {}
+
+                              Location best = null;
+                              try {
+                                  Location gpsLoc = gpsOn ? lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) : null;
+                                  Location netLoc = netOn ? lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) : null;
+                                  Location pasLoc = lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER);
+                                  best = gpsLoc != null ? gpsLoc : (netLoc != null ? netLoc : pasLoc);
+                              } catch (SecurityException ignored) {}
+
+                              JSObject res = new JSObject();
+                              if (best != null) {
+                                  res.put("enabled", true);
+                                  res.put("hasPermission", true);
+                                  res.put("lat", best.getLatitude());
+                                  res.put("lng", best.getLongitude());
+                              } else {
+                                  res.put("enabled", false);
+                                  res.put("hasPermission", true);
+                              }
+                              call.resolve(res);
+                          }
+                      }, 2500);
+                  });
+              }
+
+              @PluginMethod
+              public void sendSosSms(PluginCall call) {
+                  Context ctx = getContext();
+                  if (ActivityCompat.checkSelfPermission(ctx, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+                      call.reject("SMS_PERMISSION_DENIED");
+                      return;
+                  }
+
+                  JSArray numbersArray = call.getArray("numbers");
+                  String message = call.getString("message", "");
+                  if (numbersArray == null || message == null || message.trim().isEmpty()) {
+                      call.reject("INVALID_SMS_PAYLOAD");
+                      return;
+                  }
+
+                  List<String> numbers = new ArrayList<>();
+                  try {
+                      for (int i = 0; i < numbersArray.length(); i++) {
+                          String raw = numbersArray.getString(i);
+                          if (raw != null) {
+                              String cleaned = raw.replaceAll("[\\s\\-()]", "").trim();
+                              if (!cleaned.isEmpty()) {
+                                  numbers.add(cleaned);
+                              }
+                          }
+                      }
+                  } catch (JSONException ex) {
+                      call.reject("INVALID_NUMBERS", ex);
+                      return;
+                  }
+
+                  SmsManager smsManager = null;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      smsManager = ctx.getSystemService(SmsManager.class);
+                  }
+                  if (smsManager == null) {
+                      smsManager = SmsManager.getDefault();
+                  }
+
+                  int sent = 0;
+                  int failed = 0;
+                  for (String number : numbers) {
+                      try {
+                          ArrayList<String> parts = smsManager.divideMessage(message);
+                          if (parts != null && parts.size() > 1) {
+                              smsManager.sendMultipartTextMessage(number, null, parts, null, null);
+                          } else {
+                              smsManager.sendTextMessage(number, null, message, null, null);
+                          }
+                          sent++;
+                      } catch (Exception ex) {
+                          failed++;
+                      }
+                  }
+
+                  JSObject res = new JSObject();
+                  res.put("sent", sent);
+                  res.put("failed", failed);
+                  call.resolve(res);
+              }
+          }
+          EOF
+
+          cat <<'EOF' > "$APP_JAVA_DIR/MainActivity.java"
+          package com.bhairabseba.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(SosBridgePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+
+      - name: Prepare Play Store Release Upload Keystore
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="android/app/release-keystore.jks"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Using repository secret release keystore..."
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_PATH"
+            cat <<EOF > android/keystore.properties
+          storeFile=release-keystore.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+            echo "generated_keystore=false" >> $GITHUB_OUTPUT
+          else
+            echo "Repository keystore secrets not configured; generating RSA-2048 Play Store Upload Keystore..."
+            GEN_PASS=$(openssl rand -hex 16)
+            GEN_ALIAS="bhairabseba"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$GEN_ALIAS" \
+              -storepass "$GEN_PASS" \
+              -keypass "$GEN_PASS" \
+              -dname "CN=Bhairab Seba, OU=Mobile App, O=Bhairab Seba, L=Bhairab, ST=Dhaka, C=BD"
+
+            cat <<EOF > android/keystore.properties
+          storeFile=release-keystore.jks
+          storePassword=$GEN_PASS
+          keyAlias=$GEN_ALIAS
+          keyPassword=$GEN_PASS
+          EOF
+
+            mkdir -p release-keystore
+            cp "$KEYSTORE_PATH" release-keystore/bhairab-seba-upload-keystore.jks
+            KEYSTORE_B64=$(base64 -w 0 "$KEYSTORE_PATH")
+            cat <<EOF > release-keystore/KEYSTORE_CREDENTIALS_KEEP_SAFE.txt
+          Bhairab Seba - Google Play Store Upload Keystore
+          ================================================
+          IMPORTANT: Keep this .jks file and credentials in a safe private place!
+          Google Play requires the EXACT same signing key for all future app updates.
+
+          Add these 4 secrets in GitHub -> Settings -> Secrets and variables -> Actions
+          so future builds automatically reuse this exact upload key:
+
+          1. ANDROID_KEYSTORE_BASE64:
+          $KEYSTORE_B64
+
+          2. ANDROID_KEYSTORE_PASSWORD:
+          $GEN_PASS
+
+          3. ANDROID_KEY_ALIAS:
+          $GEN_ALIAS
+
+          4. ANDROID_KEY_PASSWORD:
+          $GEN_PASS
+          EOF
+            echo "generated_keystore=true" >> $GITHUB_OUTPUT
+          fi
+          ls -lh "$KEYSTORE_PATH" android/keystore.properties
+
+      - name: Configure Play Store SDK, Universal No-Split Bundle & Release Signing
+        run: |
+          node -e '
+            const fs = require("fs");
+
+            // 1. Enforce Play Store compatible & Capacitor 8 verified SDK versions in variables.gradle
+            // Note: Google Play Console mandates targetSdk >= 35 (rejects targetSdk 34),
+            // and Capacitor 8 (androidx.core 1.17.0 + cordova-android 14.0.1) requires compileSdk 36 & minSdk >= 24.
+            const varsPath = "android/variables.gradle";
+            let vars = fs.readFileSync(varsPath, "utf8");
+            vars = vars
+              .replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24")
+              .replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 36")
+              .replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 36");
+            fs.writeFileSync(varsPath, vars, "utf8");
+
+            // 2. Configure Universal No-Split AAB/APK + Release Signing + VersionCode in app/build.gradle
+            const appGradlePath = "android/app/build.gradle";
+            let gradle = fs.readFileSync(appGradlePath, "utf8");
+
+            const runNum = Number(process.env.GITHUB_RUN_NUMBER || "1");
+            const versionCode = Number.isFinite(runNum) && runNum > 0 ? runNum : 1;
+            const versionName = "1.0." + versionCode;
+
+            gradle = gradle
+              .replace(/versionCode\s+\d+/, "versionCode " + versionCode)
+              .replace(/versionName\s+"[^"]+"/, "versionName \"" + versionName + "\"");
+
+            const keystoreHeader = `
+          def keystorePropertiesFile = rootProject.file("keystore.properties")
+          def keystoreProperties = new Properties()
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          }
+          `;
+            if (!gradle.includes("keystorePropertiesFile")) {
+              gradle = gradle.replace(
+                "android {",
+                keystoreHeader + "\nandroid {"
+              );
+            }
+
+            const universalConfig = `
+              splits {
+                  abi {
+                      enable false
+                  }
+                  density {
+                      enable false
+                  }
+              }
+
+              bundle {
+                  abi {
+                      enableSplit = false
+                  }
+                  density {
+                      enableSplit = false
+                  }
+                  language {
+                      enableSplit = false
+                  }
+              }
+
+              signingConfigs {
+                  release {
+                      if (keystorePropertiesFile.exists()) {
+                          storeFile file(keystoreProperties["storeFile"])
+                          storePassword keystoreProperties["storePassword"]
+                          keyAlias keystoreProperties["keyAlias"]
+                          keyPassword keystoreProperties["keyPassword"]
+                      }
+                  }
+              }
+          `;
+
+            if (!gradle.includes("signingConfigs {")) {
+              gradle = gradle.replace(
+                "buildTypes {",
+                universalConfig + "\n    buildTypes {"
+              );
+            }
+
+            gradle = gradle.replace(
+              /buildTypes\s*\{\s*release\s*\{([\s\S]*?)\}\s*\}/,
+              `buildTypes {\n        release {\n            signingConfig signingConfigs.release\n            minifyEnabled false\n            shrinkResources false\n            proguardFiles getDefaultProguardFile(\x27proguard-android.txt\x27), \x27proguard-rules.pro\x27\n        }\n    }`
+            );
+
+            fs.writeFileSync(appGradlePath, gradle, "utf8");
+          '
+          cat android/variables.gradle
+          cat android/app/build.gradle
+
+      - name: Build Signed Universal Play Store AAB & APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew bundleRelease assembleRelease --no-daemon
 
-      - name: Prepare Universal APK output
+      - name: Verify Signed AAB, Universal APK, SDK & No-Split Settings
         run: |
-          mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/Bhairab-Seba-Universal.apk
+          AAB_PATH="android/app/build/outputs/bundle/release/app-release.aab"
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
 
-      - name: Upload Bhairab Seba Universal APK
+          if [ ! -f "$AAB_PATH" ]; then
+            echo "ERROR: AAB file missing at $AAB_PATH"
+            exit 1
+          fi
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: Release APK file missing at $APK_PATH"
+            exit 1
+          fi
+
+          echo "=== 1. Verifying AAB Signature (jarsigner) ==="
+          JARSIGNER_OUT=$(jarsigner -verify -verbose -certs "$AAB_PATH")
+          echo "$JARSIGNER_OUT" | tail -n 30
+          if echo "$JARSIGNER_OUT" | grep -q "CN=Android Debug"; then
+            echo "ERROR: AAB is signed with Android Debug key, not a Play Store Release key!"
+            exit 1
+          fi
+          if ! echo "$JARSIGNER_OUT" | grep -q "jar verified."; then
+            echo "ERROR: AAB signature verification failed!"
+            exit 1
+          fi
+
+          echo "=== 2. Verifying Release APK Signature (apksigner) ==="
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+
+          echo "=== 3. Verifying SDK & Universal No-Split Config ==="
+          grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
+          grep -E "enable false|enableSplit = false|signingConfig signingConfigs.release|versionCode|versionName" android/app/build.gradle
+
+          {
+            echo "## Bhairab Seba Play Store Release Build Verification"
+            echo "- **Signed Universal AAB**: Verified via \`jarsigner -verify\` (Release certificate, NOT debug)"
+            echo "- **Signed Universal APK**: Verified via \`apksigner verify\`"
+            echo "- **SDK Configuration**: \`minSdkVersion = 24\`, \`compileSdkVersion = 36\`, \`targetSdkVersion = 36\` (Play Store compliant)"
+            echo "- **Split APK / Bundle Splits**: Disabled (\`abi\`, \`density\`, \`language\` all \`false\`)"
+          } >> $GITHUB_STEP_SUMMARY
+
+      - name: Prepare Play Store Release outputs
+        run: |
+          mkdir -p release-output
+          cp android/app/build/outputs/bundle/release/app-release.aab release-output/Bhairab-Seba-PlayStore-Signed.aab
+          cp android/app/build/outputs/apk/release/app-release.apk release-output/Bhairab-Seba-Universal-Signed.apk
+          ls -lh release-output/
+
+      - name: Upload Play Store Signed AAB
         uses: actions/upload-artifact@v4
         with:
-          name: Bhairab-Seba-Universal-APK
-          path: release-apk/Bhairab-Seba-Universal.apk
+          name: Bhairab-Seba-PlayStore-Signed-AAB
+          path: release-output/Bhairab-Seba-PlayStore-Signed.aab
           retention-days: 30
+
+      - name: Upload Universal Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bhairab-Seba-Universal-Signed-APK
+          path: release-output/Bhairab-Seba-Universal-Signed.apk
+          retention-days: 30
+
+      - name: Upload Release Upload Keystore (Keep Safe for Play Store Updates)
+        if: steps.keystore.outputs.generated_keystore == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bhairab-Seba-Upload-Keystore-KEEP-SAFE
+          path: release-keystore/
+          retention-days: 90

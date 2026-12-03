@@ -42,7 +42,7 @@ export function ContactSupportView({onBack}: ContactSupportViewProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-3.5 py-4 pb-12 sm:px-6 sm:py-6">
+      <main className="mx-auto max-w-5xl px-3.5 py-4 pb-[110px] sm:px-6 sm:py-6 sm:pb-[120px]">
         <section className="rounded-[18px] border border-white bg-white p-5 sm:p-6 ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.12),0_4px_9px_-2px_rgba(15,23,42,0.06)]">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-[#2563EB] to-[#1E3A8A] text-white shadow-[0_6px_14px_-2px_rgba(30,58,138,0.4)]">

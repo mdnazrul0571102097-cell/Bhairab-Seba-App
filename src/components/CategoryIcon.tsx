@@ -106,13 +106,13 @@ export function CategoryIcon({categoryId, size = 'lg'}: CategoryIconProps) {
       ? 'h-12 w-12 rounded-[14px]'
       : size === 'md'
         ? 'h-11 w-11 sm:h-12 sm:w-12 rounded-[13px]'
-        : 'h-10 w-10 sm:h-11 sm:w-11 rounded-[12px]';
+        : 'h-9 w-9 sm:h-10 sm:w-10 rounded-[11px]';
   const iconClass =
     size === 'lg'
       ? 'h-6 w-6'
       : size === 'md'
         ? 'h-5.5 w-5.5 sm:h-6 sm:w-6'
-        : 'h-5 w-5 sm:h-5.5 sm:w-5.5';
+        : 'h-4.5 w-4.5 sm:h-5 sm:w-5';
 
   const renderIcon = () => {
     switch (categoryId) {

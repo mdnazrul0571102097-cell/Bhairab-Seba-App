@@ -14,7 +14,10 @@ import {CategoryIcon} from './components/CategoryIcon';
 import {CategoryView} from './components/CategoryView';
 import {ContactCard} from './components/ContactCard';
 import {ContactSupportView} from './components/ContactSupportView';
+import {FloatingSosButton} from './components/FloatingSosButton';
 import {PWAInstallButton} from './components/PWAInstallButton';
+import {PrivacyPolicyView} from './components/PrivacyPolicyView';
+import {SosView} from './components/SosView';
 import {
   ABOUT_BHAIRAB,
   BHAIRAB_CONTACTS,
@@ -24,6 +27,12 @@ import {
   toBengaliCount,
   type CategoryId,
 } from './data/bhairabContacts';
+import {
+  isValidSosPhone,
+  loadSosContacts,
+  triggerSosEmergency,
+  type SosContactsTuple,
+} from './services/sosService';
 
 const APP_LOGO_PATH = '/app-icon.png';
 const HEADER_BANNER_PATH = '/header-bridges.jpg';
@@ -32,7 +41,9 @@ type ActiveScreen =
   | {type: 'home'}
   | {type: 'category'; categoryId: CategoryId}
   | {type: 'about'}
-  | {type: 'contact'};
+  | {type: 'contact'}
+  | {type: 'sos'}
+  | {type: 'privacy'};
 
 const CARD_TITLE_LINES: Partial<Record<CategoryId, [string, string]>> = {
   hospital: ['হাসপাতাল ও', 'ক্লিনিক'],
@@ -44,11 +55,21 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [sosContacts, setSosContacts] = useState<SosContactsTuple>([
+    '',
+    '',
+    '',
+  ]);
 
   const screenRef = useRef<ActiveScreen>(screen);
   const searchQueryRef = useRef<string>(searchQuery);
+  const sosContactsRef = useRef<SosContactsTuple>(sosContacts);
   const copyTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    void loadSosContacts().then(setSosContacts);
+  }, []);
 
   useEffect(() => {
     screenRef.current = screen;
@@ -57,6 +78,10 @@ export default function App() {
   useEffect(() => {
     searchQueryRef.current = searchQuery;
   }, [searchQuery]);
+
+  useEffect(() => {
+    sosContactsRef.current = sosContacts;
+  }, [sosContacts]);
 
   // Sync Android hardware back button (Capacitor) & Web browser back button
   useEffect(() => {
@@ -119,44 +144,93 @@ export default function App() {
     }
   }, []);
 
-  const handleCopyPhone = useCallback(async (phone: string, id: string) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(phone);
-      } else {
+  const showToast = useCallback((message: string, durationMs = 2400) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(
+      () => setToastMessage(null),
+      durationMs,
+    );
+  }, []);
+
+  const handleCopyPhone = useCallback(
+    async (phone: string, id: string) => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(phone);
+        } else {
+          const textarea = document.createElement('textarea');
+          textarea.value = phone;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.focus();
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+        }
+      } catch {
         const textarea = document.createElement('textarea');
         textarea.value = phone;
         textarea.style.position = 'fixed';
         textarea.style.opacity = '0';
         document.body.appendChild(textarea);
-        textarea.focus();
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
       }
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = phone;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
+
+      setCopiedId(id);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1800);
+      showToast(`নম্বর কপি হয়েছে: ${phone}`, 2200);
+    },
+    [showToast],
+  );
+
+  const hasSavedSosContacts = useMemo(
+    () => sosContacts.some((n) => isValidSosPhone(n)),
+    [sosContacts],
+  );
+
+  const handleTriggerSos = useCallback(async (): Promise<boolean> => {
+    const current = sosContactsRef.current;
+    const validNumbers = current.filter((n) => isValidSosPhone(n));
+    if (validNumbers.length === 0) {
+      showToast('আগে জরুরি ৩টি নম্বর সেভ করুন', 2800);
+      navigateTo({type: 'sos'});
+      return false;
     }
 
-    setCopiedId(id);
-    setToastMessage(`নম্বর কপি হয়েছে: ${phone}`);
+    const res = await triggerSosEmergency(current);
+    if (res.permissionMissing) {
+      showToast('SMS পাঠানোর অনুমতি নেই — অনুগ্রহ করে Allow দিন', 3200);
+      navigateTo({type: 'sos'});
+      return false;
+    }
 
-    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    if (res.isNative) {
+      if (res.sentCount > 0) {
+        showToast(
+          res.hasLocation
+            ? `✓ ${toBengaliCount(res.sentCount)}টি নম্বরে লোকেশনসহ SOS SMS পাঠানো হয়েছে`
+            : `✓ ${toBengaliCount(res.sentCount)}টি নম্বরে জরুরি SOS SMS পাঠানো হয়েছে`,
+          4000,
+        );
+        return true;
+      }
+      showToast('SMS পাঠানো যায়নি। সিম ব্যালেন্স ও অনুমতি যাচাই করুন', 3500);
+      return false;
+    }
 
-    copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1800);
-    toastTimerRef.current = window.setTimeout(
-      () => setToastMessage(null),
-      2200,
+    showToast(
+      res.hasLocation
+        ? `✓ SOS প্রস্তুত (${toBengaliCount(res.sentCount)}টি নম্বর, লোকেশনসহ)`
+        : `✓ SOS প্রস্তুত (${toBengaliCount(res.sentCount)}টি নম্বর, GPS ছাড়া)`,
+      3500,
     );
-  }, []);
+    return true;
+  }, [navigateTo, showToast]);
 
   const categoryMap = useMemo(() => {
     return new Map(SERVICE_CATEGORIES.map((c) => [c.id, c]));
@@ -182,15 +256,26 @@ export default function App() {
 
   const isSearching = searchQuery.trim().length > 0;
 
-  // Inner Category Screen
-  if (screen.type === 'category') {
-    const activeCategory = categoryMap.get(screen.categoryId);
-    if (activeCategory) {
-      const contacts = BHAIRAB_CONTACTS.filter(
-        (c) => c.category === activeCategory.id,
-      );
+  const renderActiveScreen = () => {
+    if (screen.type === 'sos') {
       return (
-        <>
+        <SosView
+          savedContacts={sosContacts}
+          onContactsUpdated={setSosContacts}
+          onToast={(msg) => showToast(msg, 2600)}
+          onBack={navigateHome}
+          onOpenPrivacy={() => navigateTo({type: 'privacy'})}
+        />
+      );
+    }
+
+    if (screen.type === 'category') {
+      const activeCategory = categoryMap.get(screen.categoryId);
+      if (activeCategory) {
+        const contacts = BHAIRAB_CONTACTS.filter(
+          (c) => c.category === activeCategory.id,
+        );
+        return (
           <CategoryView
             category={activeCategory}
             contacts={contacts}
@@ -199,35 +284,30 @@ export default function App() {
             onBack={navigateHome}
             onOpenContact={() => navigateTo({type: 'contact'})}
           />
-          {toastMessage && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="fixed right-4 bottom-5 left-4 z-50 mx-auto max-w-sm rounded-[14px] bg-[#1B2A41] px-4 py-3 text-center text-[15px] font-medium text-[#F7F5F0] shadow-lg"
-            >
-              {toastMessage}
-            </div>
-          )}
-        </>
+        );
+      }
+    }
+
+    if (screen.type === 'contact') {
+      return <ContactSupportView onBack={navigateHome} />;
+    }
+
+    if (screen.type === 'privacy') {
+      return <PrivacyPolicyView onBack={navigateHome} />;
+    }
+
+    if (screen.type === 'about') {
+      return (
+        <AboutBhairabView
+          logoSrc={APP_LOGO_PATH}
+          onBack={navigateHome}
+          onOpenPrivacy={() => navigateTo({type: 'privacy'})}
+        />
       );
     }
-  }
 
-  // Contact / Support Screen
-  if (screen.type === 'contact') {
-    return <ContactSupportView onBack={navigateHome} />;
-  }
-
-  // About Bhairab Screen
-  if (screen.type === 'about') {
     return (
-      <AboutBhairabView logoSrc={APP_LOGO_PATH} onBack={navigateHome} />
-    );
-  }
-
-  // Home Screen
-  return (
-    <div className="min-h-dvh bg-[#EEF1F6] pb-safe">
+      <div className="min-h-dvh bg-[#EEF1F6]">
       {/* 1. Compact & Brighter Bhairab Bridges Header Banner */}
       <header className="relative overflow-hidden rounded-b-[22px] bg-[#1C3154] shadow-[0_8px_24px_-6px_rgba(15,23,42,0.28)]">
         {/* Subtle Bhairab Bridges Backdrop (10% lighter/clearer) */}
@@ -270,10 +350,10 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-5xl px-3.5 sm:px-6">
-        {/* 2. Ultra-Slim Sleek Search Bar (10% shorter) */}
+        {/* 2. Ultra-Slim Sleek Search Bar */}
         <section
           aria-label="জরুরি নম্বর অনুসন্ধান"
-          className="mt-3 mb-3.5 sm:mt-3.5 sm:mb-4"
+          className="mt-2.5 mb-2.5 sm:mt-3 sm:mb-3"
         >
           <div className="relative">
             <Search
@@ -286,7 +366,7 @@ export default function App() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="সেবার নাম, সমস্যা, এলাকা বা নম্বর"
               aria-label="সেবার নাম, সমস্যা, এলাকা বা নম্বর খুঁজুন"
-              className="h-[39px] sm:h-[40px] w-full rounded-[13px] border border-slate-200/85 bg-white py-1.5 pr-9 pl-10 text-[14px] font-normal leading-[1.35] text-[#1E293B] placeholder:text-[#94A3B8] shadow-[0_5px_14px_-4px_rgba(15,23,42,0.09),0_2px_4px_rgba(15,23,42,0.03)] transition-all focus:border-[#1B2A41]/30 focus:outline-none focus:ring-2 focus:ring-[#1B2A41]/12"
+              className="h-[38px] sm:h-[40px] w-full rounded-[13px] border border-slate-200/85 bg-white py-1.5 pr-9 pl-10 text-[14px] font-normal leading-[1.35] text-[#1E293B] placeholder:text-[#94A3B8] shadow-[0_5px_14px_-4px_rgba(15,23,42,0.09),0_2px_4px_rgba(15,23,42,0.03)] transition-all focus:border-[#1B2A41]/30 focus:outline-none focus:ring-2 focus:ring-[#1B2A41]/12"
             />
             {isSearching && (
               <button
@@ -303,7 +383,7 @@ export default function App() {
 
         {/* Search Results Mode */}
         {isSearching ? (
-          <section aria-label="অনুসন্ধানের ফলাফল" className="pb-6">
+          <section aria-label="অনুসন্ধানের ফলাফল" className="pb-[110px] sm:pb-[120px]">
             <div className="mb-3.5 flex items-baseline justify-between gap-2">
               <h2 className="text-[20px] font-bold leading-[1.4] text-[#1E293B]">
                 অনুসন্ধানের ফলাফল
@@ -354,10 +434,10 @@ export default function App() {
             )}
           </section>
         ) : (
-          <div className="space-y-3.5 pb-5">
-            {/* 3. Main 8-Card Floating Grid — Uniform Height & Controlled 1-Line / 2-Line Typography */}
+          <div className="space-y-2.5 pb-[106px] sm:pb-[116px]">
+            {/* 3. Main 8-Card Floating Grid — Sleeker Reduced Height Matching Mockup */}
             <section aria-label="জরুরি সেবাসমূহ">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3.5">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                 {primaryCategories.map((cat) => {
                   const twoLines = CARD_TITLE_LINES[cat.id];
                   return (
@@ -367,11 +447,11 @@ export default function App() {
                       onClick={() =>
                         navigateTo({type: 'category', categoryId: cat.id})
                       }
-                      className="group flex h-[72px] sm:h-[78px] items-center gap-2.5 sm:gap-3 rounded-[17px] border border-white bg-white px-2.5 sm:px-3.5 py-2.5 text-left ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.13),0_4px_9px_-2px_rgba(15,23,42,0.06)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_14px_26px_-4px_rgba(15,23,42,0.17),0_5px_12px_-2px_rgba(15,23,42,0.08)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41]"
+                      className="group flex h-[60px] sm:h-[66px] items-center gap-2 sm:gap-2.5 rounded-[16px] border border-white bg-white px-2.5 sm:px-3 py-2 text-left ring-1 ring-slate-900/[0.045] shadow-[0_8px_18px_-4px_rgba(15,23,42,0.12),0_3px_8px_-2px_rgba(15,23,42,0.05)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_12px_22px_-4px_rgba(15,23,42,0.16),0_5px_12px_-2px_rgba(15,23,42,0.08)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B2A41]"
                     >
                       <CategoryIcon categoryId={cat.id} size="sm" />
                       {twoLines ? (
-                        <h2 className="min-w-0 flex-1 text-center text-[13.5px] sm:text-[15px] font-bold leading-[1.3] text-[#111827]">
+                        <h2 className="min-w-0 flex-1 text-center text-[13px] sm:text-[14.5px] font-bold leading-[1.25] text-[#111827]">
                           <span className="block whitespace-nowrap">
                             {twoLines[0]}
                           </span>
@@ -380,7 +460,7 @@ export default function App() {
                           </span>
                         </h2>
                       ) : (
-                        <h2 className="min-w-0 flex-1 text-center text-[13.5px] sm:text-[15px] font-bold leading-[1.3] whitespace-nowrap text-[#111827]">
+                        <h2 className="min-w-0 flex-1 text-center text-[13px] sm:text-[14.5px] font-bold leading-[1.25] whitespace-nowrap text-[#111827]">
                           {cat.title}
                         </h2>
                       )}
@@ -478,24 +558,41 @@ export default function App() {
               </button>
             </section>
 
-            {/* Quiet Offline Footer */}
-            <footer className="pt-1 pb-3 text-center text-[13px] font-medium leading-[1.6] text-[#64748B]">
-              ভৈরব সেবা • ভৈরব উপজেলা, কিশোরগঞ্জ • ১০০% অফলাইন জরুরি ডিরেক্টরি
-            </footer>
           </div>
         )}
       </main>
+    </div>
+    );
+  };
 
-      {/* Non-intrusive Copy Confirmation Toast */}
+  return (
+    <>
+      {renderActiveScreen()}
+
+      {/* Persistent Floating SOS Button across ALL pages */}
+      <FloatingSosButton
+        hasSavedContacts={hasSavedSosContacts}
+        onOpenSosPage={() => {
+          if (screen.type !== 'sos') {
+            navigateTo({type: 'sos'});
+          }
+        }}
+        onTriggerSos={handleTriggerSos}
+        onEarlyRelease={() =>
+          showToast('SMS পাঠাতে SOS বাটন ২ সেকেন্ড চেপে ধরে রাখুন', 2400)
+        }
+      />
+
+      {/* Non-intrusive Confirmation Toast positioned cleanly above SOS button */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-5 left-4 z-50 mx-auto max-w-sm rounded-[14px] bg-[#1B2A41] px-4 py-3 text-center text-[15px] font-medium text-[#F7F5F0] shadow-lg"
+          className="fixed right-4 bottom-[86px] left-4 z-50 mx-auto max-w-sm rounded-[14px] bg-[#1B2A41] px-4 py-3 text-center text-[14.5px] font-medium text-[#F7F5F0] shadow-lg"
         >
           {toastMessage}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -2,7 +2,9 @@ import {
   ArrowLeft,
   Award,
   Building2,
+  ChevronRight,
   Compass,
+  FileText,
   Landmark,
   MapPin,
   Navigation,
@@ -14,6 +16,7 @@ import {ABOUT_BHAIRAB} from '../data/bhairabContacts';
 interface AboutBhairabViewProps {
   logoSrc: string;
   onBack: () => void;
+  onOpenPrivacy: () => void;
 }
 
 interface FactTheme {
@@ -62,7 +65,11 @@ const LANDMARK_TAG_STYLES = [
   'border-[#86EFAC] bg-[#F0FDF4] text-[#14532D]',
 ];
 
-export function AboutBhairabView({logoSrc, onBack}: AboutBhairabViewProps) {
+export function AboutBhairabView({
+  logoSrc,
+  onBack,
+  onOpenPrivacy,
+}: AboutBhairabViewProps) {
   const renderFactIcon = (index: number) => {
     const iconClass = 'h-4.5 w-4.5 shrink-0';
     switch (index) {
@@ -113,7 +120,7 @@ export function AboutBhairabView({logoSrc, onBack}: AboutBhairabViewProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-5 pb-12 sm:px-6 sm:py-6">
+      <main className="mx-auto max-w-5xl space-y-4 px-4 py-5 pb-[110px] sm:px-6 sm:py-6 sm:pb-[120px]">
         {/* ১. Intro Header Card: ভৈরব পরিচিতি */}
         <section className="rounded-[18px] border border-[#93C5FD]/80 border-l-[5px] border-l-[#0284C7] bg-gradient-to-br from-[#EFF6FF] via-[#F0F9FF] to-[#ECFEFF] p-5 sm:p-6 shadow-[0_5px_16px_rgba(2,132,199,0.09)]">
           <div className="flex items-center gap-4">
@@ -227,6 +234,35 @@ export function AboutBhairabView({logoSrc, onBack}: AboutBhairabViewProps) {
           <p className="mt-3 text-[15.5px] sm:text-[16px] font-normal leading-[1.75] text-[#1E293B]">
             {ABOUT_BHAIRAB.appNoteBody}
           </p>
+        </section>
+
+        {/* ৪. Privacy Policy Entry Card (Required by Play Store & Offline Accessible) */}
+        <section aria-label="প্রাইভেসি পলিসি">
+          <button
+            type="button"
+            onClick={onOpenPrivacy}
+            className="group flex w-full items-center justify-between gap-3.5 rounded-[17px] border border-white bg-white px-4 py-3.5 text-left ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.11)] transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_26px_-4px_rgba(15,23,42,0.15)] active:scale-[0.985]"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF2FF] text-[#1D4ED8]">
+                <FileText className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-[15.5px] font-bold text-[#111827]">
+                  প্রাইভেসি পলিসি (Privacy Policy)
+                </h3>
+                <p className="truncate text-[12.5px] font-medium text-[#64748B]">
+                  তথ্য নিরাপত্তা, লোকেশন ও SMS ব্যবহারের নীতিমালা
+                </p>
+              </div>
+            </div>
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#1D4ED8] transition-all group-hover:translate-x-0.5 group-hover:bg-[#1D4ED8] group-hover:text-white"
+            >
+              <ChevronRight className="h-4.5 w-4.5" />
+            </span>
+          </button>
         </section>
       </main>
     </div>

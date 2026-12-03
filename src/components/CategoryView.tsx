@@ -115,7 +115,7 @@ export function CategoryView({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-3.5 py-3.5 pb-12 sm:px-6 sm:py-5">
+      <main className="mx-auto max-w-5xl px-3.5 py-3.5 pb-[110px] sm:px-6 sm:py-5 sm:pb-[120px]">
         {!hasContacts ? (
           isBloodCategory ? (
             <div className="rounded-[18px] border border-white bg-white p-5 sm:p-7 text-center ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.12),0_4px_9px_-2px_rgba(15,23,42,0.06)]">
