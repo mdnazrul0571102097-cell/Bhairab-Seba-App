@@ -91,7 +91,7 @@ jobs:
               additions.push("    <uses-feature android:name=\"android.hardware.location.gps\" android:required=\"false\" />");
             }
             if (!xml.includes("android.intent.action.DIAL")) {
-              additions.push("    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.DIAL\" />\n            <data android:scheme=\"tel\" />\n        </intent>\n    </queries>");
+              additions.push("    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.DIAL\" />\n            <data android:scheme=\"tel\" />\n        </intent>\n        <intent>\n            <action android:name=\"android.intent.action.SENDTO\" />\n            <data android:scheme=\"smsto\" />\n        </intent>\n    </queries>");
             }
             if (additions.length > 0) {
               xml = xml.replace("</manifest>", additions.join("\n") + "\n</manifest>");
@@ -107,8 +107,12 @@ jobs:
           package com.bhairabseba.app;
 
           import android.Manifest;
+          import android.app.Activity;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
           import android.content.Context;
           import android.content.Intent;
+          import android.content.IntentFilter;
           import android.content.pm.PackageManager;
           import android.location.Location;
           import android.location.LocationListener;
@@ -120,8 +124,10 @@ jobs:
           import android.os.Looper;
           import android.provider.Settings;
           import android.telephony.SmsManager;
+          import android.telephony.SubscriptionManager;
           import androidx.annotation.NonNull;
           import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import androidx.core.location.LocationManagerCompat;
           import com.getcapacitor.JSArray;
           import com.getcapacitor.JSObject;
@@ -135,6 +141,7 @@ jobs:
           import java.util.ArrayList;
           import java.util.List;
           import java.util.concurrent.atomic.AtomicBoolean;
+          import java.util.concurrent.atomic.AtomicInteger;
 
           @CapacitorPlugin(
               name = "SosBridge",
@@ -307,6 +314,27 @@ jobs:
                   });
               }
 
+              private SmsManager resolveSmsManager(Context ctx) {
+                  int defaultSubId = SubscriptionManager.getDefaultSmsSubscriptionId();
+                  SmsManager smsManager = null;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      SmsManager base = ctx.getSystemService(SmsManager.class);
+                      if (base != null) {
+                          smsManager = (defaultSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+                              ? base.createForSubscriptionId(defaultSubId)
+                              : base;
+                      }
+                  }
+                  if (smsManager == null) {
+                      if (defaultSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                          smsManager = SmsManager.getSmsManagerForSubscriptionId(defaultSubId);
+                      } else {
+                          smsManager = SmsManager.getDefault();
+                      }
+                  }
+                  return smsManager;
+              }
+
               @PluginMethod
               public void sendSosSms(PluginCall call) {
                   Context ctx = getContext();
@@ -338,34 +366,163 @@ jobs:
                       return;
                   }
 
-                  SmsManager smsManager = null;
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                      smsManager = ctx.getSystemService(SmsManager.class);
-                  }
-                  if (smsManager == null) {
-                      smsManager = SmsManager.getDefault();
+                  if (numbers.isEmpty()) {
+                      call.reject("INVALID_SMS_PAYLOAD");
+                      return;
                   }
 
-                  int sent = 0;
-                  int failed = 0;
-                  for (String number : numbers) {
-                      try {
-                          ArrayList<String> parts = smsManager.divideMessage(message);
-                          if (parts != null && parts.size() > 1) {
-                              smsManager.sendMultipartTextMessage(number, null, parts, null, null);
+                  SmsManager smsManager = resolveSmsManager(ctx);
+                  if (smsManager == null) {
+                      JSObject res = new JSObject();
+                      res.put("sent", 0);
+                      res.put("failed", numbers.size());
+                      res.put("errorCode", -1);
+                      call.resolve(res);
+                      return;
+                  }
+
+                  final Context appCtx = ctx.getApplicationContext();
+                  final String sentAction = appCtx.getPackageName() + ".SOS_SMS_SENT_" + System.currentTimeMillis();
+                  final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+                  final AtomicBoolean queueingDone = new AtomicBoolean(false);
+                  final AtomicBoolean finished = new AtomicBoolean(false);
+                  final AtomicInteger totalQueuedParts = new AtomicInteger(0);
+                  final AtomicInteger okParts = new AtomicInteger(0);
+                  final AtomicInteger errParts = new AtomicInteger(0);
+                  final AtomicInteger lastErrorCode = new AtomicInteger(0);
+                  final AtomicInteger immediateFailNumbers = new AtomicInteger(0);
+                  final AtomicInteger queuedNumbers = new AtomicInteger(0);
+
+                  final BroadcastReceiver[] receiverHolder = new BroadcastReceiver[1];
+
+                  final Runnable completeAction = () -> {
+                      if (!finished.compareAndSet(false, true)) {
+                          return;
+                      }
+                      mainHandler.removeCallbacksAndMessages(null);
+                      if (receiverHolder[0] != null) {
+                          try {
+                              appCtx.unregisterReceiver(receiverHolder[0]);
+                          } catch (Exception ignored) {}
+                      }
+
+                      int sentCount = okParts.get() > 0 ? queuedNumbers.get() : 0;
+                      int failedCount = okParts.get() > 0 ? immediateFailNumbers.get() : numbers.size();
+
+                      JSObject res = new JSObject();
+                      res.put("sent", sentCount);
+                      res.put("failed", failedCount);
+                      res.put("errorCode", lastErrorCode.get());
+                      call.resolve(res);
+                  };
+
+                  BroadcastReceiver sentReceiver = new BroadcastReceiver() {
+                      @Override
+                      public void onReceive(Context context, Intent intent) {
+                          int rc = getResultCode();
+                          if (rc == Activity.RESULT_OK) {
+                              okParts.incrementAndGet();
                           } else {
-                              smsManager.sendTextMessage(number, null, message, null, null);
+                              errParts.incrementAndGet();
+                              lastErrorCode.set(rc);
                           }
-                          sent++;
+                          if (queueingDone.get() && (okParts.get() + errParts.get()) >= totalQueuedParts.get()) {
+                              completeAction.run();
+                          }
+                      }
+                  };
+                  receiverHolder[0] = sentReceiver;
+
+                  try {
+                      ContextCompat.registerReceiver(
+                          appCtx,
+                          sentReceiver,
+                          new IntentFilter(sentAction),
+                          ContextCompat.RECEIVER_NOT_EXPORTED
+                      );
+                  } catch (Exception ignored) {}
+
+                  int requestCode = (int) (System.currentTimeMillis() & 0xFFFF);
+                  for (String number : numbers) {
+                      ArrayList<String> parts = smsManager.divideMessage(message);
+                      int partCount = (parts != null && parts.size() > 1) ? parts.size() : 1;
+                      totalQueuedParts.addAndGet(partCount);
+                      try {
+                          if (partCount > 1) {
+                              ArrayList<PendingIntent> sentIntents = new ArrayList<>();
+                              for (int j = 0; j < partCount; j++) {
+                                  Intent i = new Intent(sentAction);
+                                  i.setPackage(appCtx.getPackageName());
+                                  sentIntents.add(PendingIntent.getBroadcast(
+                                      appCtx,
+                                      requestCode++,
+                                      i,
+                                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                                  ));
+                              }
+                              smsManager.sendMultipartTextMessage(number, null, parts, sentIntents, null);
+                          } else {
+                              Intent i = new Intent(sentAction);
+                              i.setPackage(appCtx.getPackageName());
+                              PendingIntent pi = PendingIntent.getBroadcast(
+                                  appCtx,
+                                  requestCode++,
+                                  i,
+                                  PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                              );
+                              smsManager.sendTextMessage(number, null, message, pi, null);
+                          }
+                          queuedNumbers.incrementAndGet();
                       } catch (Exception ex) {
-                          failed++;
+                          totalQueuedParts.addAndGet(-partCount);
+                          immediateFailNumbers.incrementAndGet();
                       }
                   }
 
-                  JSObject res = new JSObject();
-                  res.put("sent", sent);
-                  res.put("failed", failed);
-                  call.resolve(res);
+                  queueingDone.set(true);
+                  if (totalQueuedParts.get() <= 0 || (okParts.get() + errParts.get()) >= totalQueuedParts.get()) {
+                      completeAction.run();
+                  } else {
+                      mainHandler.postDelayed(completeAction, 4500L);
+                  }
+              }
+
+              @PluginMethod
+              public void openSmsFallback(PluginCall call) {
+                  JSArray numbersArray = call.getArray("numbers");
+                  String message = call.getString("message", "");
+                  List<String> numbers = new ArrayList<>();
+                  if (numbersArray != null) {
+                      try {
+                          for (int i = 0; i < numbersArray.length(); i++) {
+                              String raw = numbersArray.getString(i);
+                              if (raw != null) {
+                                  String cleaned = raw.replaceAll("[\\s\\-()]", "").trim();
+                                  if (!cleaned.isEmpty()) {
+                                      numbers.add(cleaned);
+                                  }
+                              }
+                          }
+                      } catch (JSONException ignored) {}
+                  }
+                  if (numbers.isEmpty()) {
+                      call.reject("NO_NUMBERS");
+                      return;
+                  }
+
+                  String joined = android.text.TextUtils.join(";", numbers);
+                  Intent smsIntent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(joined, ";+,")));
+                  smsIntent.putExtra("sms_body", message);
+                  smsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  try {
+                      getContext().startActivity(smsIntent);
+                      JSObject res = new JSObject();
+                      res.put("opened", true);
+                      call.resolve(res);
+                  } catch (Exception ex) {
+                      call.reject("SMS_APP_UNAVAILABLE", ex);
+                  }
               }
           }
           EOF

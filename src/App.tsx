@@ -219,15 +219,20 @@ export default function App() {
         );
         return true;
       }
-      showToast('SMS পাঠানো যায়নি। সিম ব্যালেন্স ও অনুমতি যাচাই করুন', 3500);
+      if (res.fallbackOpened) {
+        showToast(
+          'সরাসরি SMS আটকে গেছে — মেসেজ অ্যাপ খুলে দেওয়া হয়েছে, Send বাটনে চাপ দিন',
+          4200,
+        );
+        return false;
+      }
+      showToast('SMS পাঠানো যায়নি। সিম ব্যালেন্স ও ডিফল্ট SMS সিম যাচাই করুন', 3800);
       return false;
     }
 
     showToast(
-      res.hasLocation
-        ? `✓ SOS প্রস্তুত (${toBengaliCount(res.sentCount)}টি নম্বর, লোকেশনসহ)`
-        : `✓ SOS প্রস্তুত (${toBengaliCount(res.sentCount)}টি নম্বর, GPS ছাড়া)`,
-      3500,
+      'ওয়েব প্রিভিউতে আসল SMS যায় না — ফোনের Android অ্যাপে (APK) ২ সেকেন্ড চেপে ধরলে SMS যাবে',
+      3800,
     );
     return true;
   }, [navigateTo, showToast]);
@@ -264,7 +269,6 @@ export default function App() {
           onContactsUpdated={setSosContacts}
           onToast={(msg) => showToast(msg, 2600)}
           onBack={navigateHome}
-          onOpenPrivacy={() => navigateTo({type: 'privacy'})}
         />
       );
     }
@@ -490,10 +494,10 @@ export default function App() {
 
                 <a
                   href="tel:999"
-                  className="inline-flex h-[40px] sm:h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[13px] bg-gradient-to-r from-[#E24A4A] to-[#D13A3A] px-3.5 sm:px-5 text-[13.5px] sm:text-[15px] font-bold text-white shadow-[0_5px_14px_-2px_rgba(217,72,72,0.42)] transition-all hover:brightness-105 active:scale-[0.98] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94848]"
+                  className="inline-flex h-[38px] sm:h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[12px] bg-gradient-to-r from-[#E24A4A] to-[#D13A3A] px-3 sm:px-4 text-[13px] sm:text-[14.5px] font-bold text-white shadow-[0_5px_14px_-2px_rgba(217,72,72,0.42)] transition-all hover:brightness-105 active:scale-[0.98] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94848]"
                 >
-                  <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>কল করুন (999)</span>
+                  <PhoneCall className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>কল করুন</span>
                 </a>
               </div>
             </section>

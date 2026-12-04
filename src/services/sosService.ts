@@ -36,6 +36,13 @@ export interface SosBridgePlugin {
   }): Promise<{
     sent: number;
     failed: number;
+    errorCode?: number;
+  }>;
+  openSmsFallback(options: {
+    numbers: string[];
+    message: string;
+  }): Promise<{
+    opened: boolean;
   }>;
   openAppSettings(): Promise<void>;
 }
@@ -45,7 +52,7 @@ export const SosBridge = registerPlugin<SosBridgePlugin>('SosBridge');
 const SOS_STORAGE_KEY = 'bhairab_seba_sos_contacts_v1';
 const SOS_WEB_PERM_KEY = 'bhairab_seba_sos_web_perms_v1';
 
-const BENGALI_TO_ENGLISH_DIGITS: Record<string, string> = {
+const LOCALIZED_TO_ENGLISH_DIGITS: Record<string, string> = {
   '০': '0',
   '১': '1',
   '২': '2',
@@ -56,12 +63,22 @@ const BENGALI_TO_ENGLISH_DIGITS: Record<string, string> = {
   '৭': '7',
   '৮': '8',
   '৯': '9',
+  '٠': '0',
+  '١': '1',
+  '٢': '2',
+  '٣': '3',
+  '٤': '4',
+  '٥': '5',
+  '٦': '6',
+  '٧': '7',
+  '٨': '8',
+  '٩': '9',
 };
 
 export function normalizeSosPhone(raw: string): string {
   const converted = raw.replace(
-    /[০-৯]/g,
-    (ch) => BENGALI_TO_ENGLISH_DIGITS[ch] ?? ch,
+    /[০-৯٠-٩]/g,
+    (ch) => LOCALIZED_TO_ENGLISH_DIGITS[ch] ?? ch,
   );
   const trimmed = converted.trim();
   const hasPlus = trimmed.startsWith('+');
@@ -319,6 +336,7 @@ export interface SosTriggerResult {
   hasLocation: boolean;
   isNative: boolean;
   permissionMissing?: boolean;
+  fallbackOpened?: boolean;
 }
 
 export async function triggerSosEmergency(
@@ -349,13 +367,42 @@ export async function triggerSosEmergency(
         numbers: validNumbers,
         message,
       });
-      return {
-        sentCount: res.sent ?? validNumbers.length,
-        failedCount: res.failed ?? 0,
-        message,
-        hasLocation: Boolean(coords),
-        isNative: true,
-      };
+      const sentCount = res.sent ?? 0;
+      const failedCount = res.failed ?? 0;
+
+      if (sentCount > 0) {
+        return {
+          sentCount,
+          failedCount,
+          message,
+          hasLocation: Boolean(coords),
+          isNative: true,
+        };
+      }
+
+      // Direct SmsManager failed (e.g. Dual-SIM "Ask every time" or OEM SMS restriction): open prefilled SMS app fallback
+      try {
+        const fb = await SosBridge.openSmsFallback({
+          numbers: validNumbers,
+          message,
+        });
+        return {
+          sentCount: 0,
+          failedCount: validNumbers.length,
+          message,
+          hasLocation: Boolean(coords),
+          isNative: true,
+          fallbackOpened: Boolean(fb.opened),
+        };
+      } catch {
+        return {
+          sentCount: 0,
+          failedCount: validNumbers.length,
+          message,
+          hasLocation: Boolean(coords),
+          isNative: true,
+        };
+      }
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
       if (errMsg.includes('SMS_PERMISSION_DENIED')) {
@@ -368,13 +415,28 @@ export async function triggerSosEmergency(
           permissionMissing: true,
         };
       }
-      return {
-        sentCount: 0,
-        failedCount: validNumbers.length,
-        message,
-        hasLocation: Boolean(coords),
-        isNative: true,
-      };
+      try {
+        const fb = await SosBridge.openSmsFallback({
+          numbers: validNumbers,
+          message,
+        });
+        return {
+          sentCount: 0,
+          failedCount: validNumbers.length,
+          message,
+          hasLocation: Boolean(coords),
+          isNative: true,
+          fallbackOpened: Boolean(fb.opened),
+        };
+      } catch {
+        return {
+          sentCount: 0,
+          failedCount: validNumbers.length,
+          message,
+          hasLocation: Boolean(coords),
+          isNative: true,
+        };
+      }
     }
   }
 

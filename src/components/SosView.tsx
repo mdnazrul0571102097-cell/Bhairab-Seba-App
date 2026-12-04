@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
-  FileText,
   MapPin,
   MessageSquare,
   Pencil,
@@ -30,7 +29,6 @@ interface SosViewProps {
   onContactsUpdated: (next: SosContactsTuple) => void;
   onToast: (msg: string) => void;
   onBack: () => void;
-  onOpenPrivacy: () => void;
 }
 
 export function SosView({
@@ -38,7 +36,6 @@ export function SosView({
   onContactsUpdated,
   onToast,
   onBack,
-  onOpenPrivacy,
 }: SosViewProps) {
   const hasAnySaved = savedContacts.some((n) => isValidSosPhone(n));
 
@@ -73,7 +70,7 @@ export function SosView({
   const handleInputChange = (index: 0 | 1 | 2, rawValue: string) => {
     setFormError(null);
     setPermissionError(null);
-    const cleaned = normalizeSosPhone(rawValue).slice(0, 15);
+    const cleaned = normalizeSosPhone(rawValue).slice(0, 16);
     setDrafts((prev) => {
       const next: SosContactsTuple = [...prev] as SosContactsTuple;
       next[index] = cleaned;
@@ -408,17 +405,6 @@ export function SosView({
             </div>
           </form>
         )}
-
-        <div className="flex justify-center pt-1">
-          <button
-            type="button"
-            onClick={onOpenPrivacy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-[13px] font-semibold text-[#1D4ED8] shadow-xs transition-colors hover:bg-slate-50"
-          >
-            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>প্রাইভেসি পলিসি (লোকেশন ও SMS নীতিমালা)</span>
-          </button>
-        </div>
       </main>
 
       {/* Dual-Permission Modal for Web Browser Testing */}

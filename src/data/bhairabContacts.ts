@@ -630,18 +630,6 @@ export const BHAIRAB_CONTACTS: ContactEntry[] = [
     ],
   },
   {
-    id: 'trans-car-sharif',
-    category: 'transport',
-    name: 'শরীফ রেন্ট-এ কার',
-    area: 'ভৈরব',
-    phone: '01980368263',
-    secondaryPhone: '01815109785',
-    phones: [
-      {label: 'যোগাযোগ নম্বর ১', number: '01980368263'},
-      {label: 'যোগাযোগ নম্বর ২', number: '01815109785'},
-    ],
-  },
-  {
     id: 'trans-car-bismillah',
     category: 'transport',
     name: 'বিসমিল্লাহ রেন্ট-এ কার',
@@ -686,24 +674,16 @@ export const BHAIRAB_CONTACTS: ContactEntry[] = [
     ],
   },
   {
-    id: 'trans-car-bhairab-rent-a-car',
+    id: 'trans-car-sharif',
     category: 'transport',
-    name: 'ভৈরব রেন্ট-এ-কার',
+    name: 'শরীফ রেন্ট-এ কার',
     area: 'ভৈরব',
-    phone: '01328392410',
-    secondaryPhone: '01733964170',
+    phone: '01980368263',
+    secondaryPhone: '01815109785',
     phones: [
-      {label: 'যোগাযোগ নম্বর ১', number: '01328392410'},
-      {label: 'যোগাযোগ নম্বর ২', number: '01733964170'},
+      {label: 'যোগাযোগ নম্বর ১', number: '01980368263'},
+      {label: 'যোগাযোগ নম্বর ২', number: '01815109785'},
     ],
-  },
-  {
-    id: 'trans-car-bhairab-rent-car',
-    category: 'transport',
-    name: 'ভৈরব রেন্ট কার',
-    area: 'ভৈরব',
-    phone: '01729759098',
-    phones: [{label: 'যোগাযোগ নম্বর', number: '01729759098'}],
   },
 
   // ==========================================================================
