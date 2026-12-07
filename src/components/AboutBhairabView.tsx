@@ -1,9 +1,11 @@
 import {
+  AlertCircle,
   ArrowLeft,
   Award,
   Building2,
   ChevronRight,
   Compass,
+  ExternalLink,
   FileText,
   Landmark,
   MapPin,
@@ -234,6 +236,70 @@ export function AboutBhairabView({
           <p className="mt-3 text-[15.5px] sm:text-[16px] font-normal leading-[1.75] text-[#1E293B]">
             {ABOUT_BHAIRAB.appNoteBody}
           </p>
+        </section>
+
+        {/* ৩.৫ Disclaimer & Official Government Sources (Play Store Policy Compliance) */}
+        <section
+          aria-label="সরকারি তথ্যের উৎস ও সতর্কীকরণ"
+          className="rounded-[18px] border border-[#FDE68A] border-l-[5px] border-l-[#D97706] bg-[#FFFBEB]/90 p-5 sm:p-6 shadow-[0_4px_14px_rgba(217,119,6,0.08)]"
+        >
+          <div className="flex items-center gap-2.5">
+            <span
+              className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]"
+              aria-hidden="true"
+            >
+              <AlertCircle className="h-5 w-5" />
+            </span>
+            <h3 className="text-[17px] sm:text-[18px] font-bold leading-[1.4] text-[#78350F]">
+              অস্বীকৃতি ও তথ্যের সরকারি উৎস
+            </h3>
+          </div>
+          <p className="mt-2.5 text-[14px] sm:text-[15px] font-medium leading-[1.7] text-[#78350F]">
+            <strong>ডিসক্লেইমার:</strong> “ভৈরব সেবা” একটি স্বতন্ত্র নাগরিক
+            সহায়তা অ্যাপ; এটি কোনো সরকারি সংস্থা বা বাংলাদেশ সরকারের অফিসিয়াল
+            অ্যাপ নয়। নাগরিক সুবিধার জন্য নিচের প্রকাশিত সরকারি ওয়েবসাইট থেকে
+            জরুরি নম্বর ও সময়সূচি সংগ্রহ করা হয়েছে:
+          </p>
+          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {[
+              {
+                label: 'ভৈরব উপজেলা পোর্টাল',
+                url: 'https://bhairab.kishoreganj.gov.bd',
+              },
+              {
+                label: 'বাংলাদেশ জাতীয় তথ্য বাতায়ন',
+                url: 'https://bangladesh.gov.bd',
+              },
+              {
+                label: 'বাংলাদেশ পুলিশ',
+                url: 'https://www.police.gov.bd',
+              },
+              {
+                label: 'ফায়ার সার্ভিস ও সিভিল ডিফেন্স',
+                url: 'https://fireservice.gov.bd',
+              },
+              {
+                label: 'বাংলাদেশ রেলওয়ে',
+                url: 'https://railway.gov.bd',
+              },
+              {
+                label: 'স্বাস্থ্য অধিদপ্তর (DGHS)',
+                url: 'https://dghs.gov.bd',
+              },
+            ].map((src) => (
+              <li key={src.url}>
+                <a
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-2 rounded-[11px] border border-[#FCD34D]/70 bg-white/90 px-3 py-2 text-[13px] sm:text-[13.5px] font-semibold text-[#1D4ED8] transition-colors hover:bg-white"
+                >
+                  <span className="truncate">{src.label}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* ৪. Privacy Policy Entry Card (Required by Play Store & Offline Accessible) */}

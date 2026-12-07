@@ -735,6 +735,8 @@ jobs:
             echo "ERROR: AAB signature verification failed!"
             exit 1
           fi
+          AAB_SHA1=$(echo "$JARSIGNER_OUT" | grep -E "SHA-?1:" | head -n 1 | xargs || true)
+          echo "Signing Certificate $AAB_SHA1"
 
           echo "=== 2. Verifying Release APK Signature (apksigner) ==="
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
@@ -747,6 +749,12 @@ jobs:
           {
             echo "## Bhairab Seba Play Store Release Build Verification"
             echo "- **Signed Universal AAB**: Verified via \`jarsigner -verify\` (Release certificate, NOT debug)"
+            echo "- **AAB Certificate Fingerprint**: \`${AAB_SHA1:-See build log}\`"
+            if [ "${{ steps.keystore.outputs.generated_keystore }}" = "true" ]; then
+              echo "- **Keystore Warning**: Repository secrets (\`ANDROID_KEYSTORE_BASE64\`, \`ANDROID_KEYSTORE_PASSWORD\`, \`ANDROID_KEY_ALIAS\`, \`ANDROID_KEY_PASSWORD\`) were NOT set, so a **new random signing key** was generated. If Google Play expects an earlier upload key, add those 4 secrets from your first build's \`Bhairab-Seba-Upload-Keystore-KEEP-SAFE\` artifact under GitHub **Settings -> Secrets and variables -> Actions** and re-run."
+            else
+              echo "- **Signing Key Source**: Reused configured repository secrets (consistent Play Store upload key)"
+            fi
             echo "- **Signed Universal APK**: Verified via \`apksigner verify\`"
             echo "- **SDK Configuration**: \`minSdkVersion = 24\`, \`compileSdkVersion = 36\`, \`targetSdkVersion = 36\` (Play Store compliant)"
             echo "- **Split APK / Bundle Splits**: Disabled (\`abi\`, \`density\`, \`language\` all \`false\`)"

@@ -97,6 +97,61 @@ export function PrivacyPolicyView({onBack}: PrivacyPolicyViewProps) {
           </div>
         </section>
 
+        <section className="rounded-[18px] border border-[#FDE68A] bg-[#FFFBEB] p-4.5 sm:p-5 shadow-[0_6px_18px_-4px_rgba(217,119,6,0.1)]">
+          <h3 className="text-[16px] sm:text-[17px] font-bold text-[#78350F]">
+            অস্বীকৃতি ও সরকারি তথ্যের উৎস (Disclaimer)
+          </h3>
+          <p className="mt-1.5 text-[13.5px] sm:text-[14.5px] leading-[1.68] text-[#78350F]">
+            ভৈরব সেবা কোনো সরকারি অ্যাপ নয় এবং কোনো সরকারি প্রতিষ্ঠানের
+            প্রতিনিধিত্ব করে না। জরুরি সেবা ও হটলাইন নম্বরগুলো{' '}
+            <a
+              href="https://bhairab.kishoreganj.gov.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              bhairab.kishoreganj.gov.bd
+            </a>
+            ,{' '}
+            <a
+              href="https://bangladesh.gov.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              bangladesh.gov.bd
+            </a>
+            ,{' '}
+            <a
+              href="https://www.police.gov.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              police.gov.bd
+            </a>
+            ,{' '}
+            <a
+              href="https://fireservice.gov.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              fireservice.gov.bd
+            </a>{' '}
+            এবং{' '}
+            <a
+              href="https://railway.gov.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              railway.gov.bd
+            </a>{' '}
+            থেকে সংগৃহীত।
+          </p>
+        </section>
+
         <section className="rounded-[18px] border border-white bg-white p-4.5 sm:p-5 ring-1 ring-slate-900/[0.045] shadow-[0_10px_22px_-4px_rgba(15,23,42,0.11)]">
           <h3 className="text-[16px] sm:text-[17px] font-bold text-[#111827]">
             যোগাযোগ ও পূর্ণাঙ্গ ওয়েব নীতিমালা
