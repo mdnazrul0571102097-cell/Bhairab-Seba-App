@@ -116,7 +116,22 @@ export function PrivacyPolicyView({onBack}: PrivacyPolicyViewProps) {
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
-        </section>
+        </section>  <section className="rounded-[18px] border border-white bg-white p-4.5 sm:p-5 ring-1 ring-slate-900/[0.045] shadow-sm">
+        <h3 className="text-[16px] sm:text-[17px] font-bold text-[#111827]">
+          তথ্যের উৎস ও দাবিত্যাগ
+        </h3>
+        <p className="mt-2 text-[14px] sm:text-[15px] leading-[1.68] text-[#475569]">
+          ভৈরব সেবা কোনো সরকারি অ্যাপ নয়। এটি সরকারের সাথে অফিশিয়ালভাবে যুক্ত নয়। সকল নাম্বার পাবলিক সোর্স থেকে সংগ্রহ করা।
+        </p>
+        <div className="mt-3 space-y-2 text-[14px] leading-[1.6] text-[#334155]">
+          <p><strong>তথ্যের উৎস:</strong></p>
+          <p><a className="text-blue-600 underline" href="https://bhairab.kishoreganj.gov.bd" target="_blank" rel="noopener noreferrer">ভৈরব উপজেলা - bhairab.kishoreganj.gov.bd</a></p>
+          <p><a className="text-blue-600 underline" href="https://police.gov.bd" target="_blank" rel="noopener noreferrer">বাংলাদেশ পুলিশ - police.gov.bd</a></p>
+          <p><a className="text-blue-600 underline" href="https://fireservice.gov.bd" target="_blank" rel="noopener noreferrer">ফায়ার সার্ভিস - fireservice.gov.bd</a></p>
+          <p><a className="text-blue-600 underline" href="https://railway.gov.bd" target="_blank" rel="noopener noreferrer">বাংলাদেশ রেলওয়ে - railway.gov.bd</a></p>
+          <p><a className="text-blue-600 underline" href="https://dghs.gov.bd" target="_blank" rel="noopener noreferrer">স্বাস্থ্য অধিদপ্তর - dghs.gov.bd</a></p>
+        </div>
+      </section>
       </main>
     </div>
   );
